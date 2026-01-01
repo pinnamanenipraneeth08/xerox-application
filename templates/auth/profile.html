@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <!-- Profile Card -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center p-4">
+                <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width: 100px; height: 100px;">
+                    <i class="bi bi-person text-white" style="font-size: 3rem;"></i>
+                </div>
+                <h4 class="mb-1">{{ current_user.full_name }}</h4>
+                <p class="text-muted mb-2">{{ current_user.email }}</p>
+                <span class="badge bg-{{ 'primary' if current_user.role.value == 'customer' else 'success' if current_user.role.value == 'shop_owner' else 'warning' if current_user.role.value == 'delivery_partner' else 'danger' }}">
+                    {{ current_user.role.value|replace('_', ' ')|title }}
+                </span>
+                
+                <hr class="my-3">
+                
+                <div class="text-start">
+                    <p class="mb-2">
+                        <i class="bi bi-phone me-2 text-muted"></i>
+                        {{ current_user.phone }}
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-geo-alt me-2 text-muted"></i>
+                        {{ current_user.city }}, {{ current_user.pincode }}
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-calendar me-2 text-muted"></i>
+                        Joined {{ current_user.created_at.strftime('%B %Y') }}
+                    </p>
+                    {% if current_user.role.value == 'customer' %}
+                    <p class="mb-0">
+                        <i class="bi bi-wallet2 me-2 text-muted"></i>
+                        Wallet: ₹{{ "%.2f"|format(current_user.wallet_balance) }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Links -->
+        <div class="card border-0 shadow-sm mt-3">
+            <div class="card-body">
+                <h6 class="card-title">Quick Links</h6>
+                <div class="list-group list-group-flush">
+                    <a href="#edit-profile" class="list-group-item list-group-item-action border-0 px-0" 
+                       data-bs-toggle="collapse">
+                        <i class="bi bi-pencil me-2"></i>Edit Profile
+                    </a>
+                    <a href="{{ url_for('auth.change_password') }}" class="list-group-item list-group-item-action border-0 px-0">
+                        <i class="bi bi-shield-lock me-2"></i>Change Password
+                    </a>
+                    {% if current_user.role.value == 'customer' %}
+                    <a href="{{ url_for('customer.orders') }}" class="list-group-item list-group-item-action border-0 px-0">
+                        <i class="bi bi-list-check me-2"></i>My Orders
+                    </a>
+                    <a href="{{ url_for('customer.wallet') }}" class="list-group-item list-group-item-action border-0 px-0">
+                        <i class="bi bi-wallet2 me-2"></i>Wallet
+                    </a>
+                    {% elif current_user.role.value == 'shop_owner' %}
+                    <a href="{{ url_for('shop.dashboard') }}" class="list-group-item list-group-item-action border-0 px-0">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </a>
+                    {% elif current_user.role.value == 'delivery_partner' %}
+                    <a href="{{ url_for('delivery.dashboard') }}" class="list-group-item list-group-item-action border-0 px-0">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <!-- Edit Profile Form -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-pencil-square me-2"></i>Edit Profile</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.profile') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   value="{{ current_user.full_name }}" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email Address</label>
+                            <input type="email" class="form-control" id="email" 
+                                   value="{{ current_user.email }}" disabled>
+                            <small class="text-muted">Email cannot be changed</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text">+91</span>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ current_user.phone }}" required pattern="[0-9]{10}">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="gender" class="form-label">Gender</label>
+                            <select class="form-select" id="gender" name="gender" required>
+                                <option value="male" {{ 'selected' if current_user.gender and current_user.gender.value == 'male' }}>Male</option>
+                                <option value="female" {{ 'selected' if current_user.gender and current_user.gender.value == 'female' }}>Female</option>
+                                <option value="other" {{ 'selected' if current_user.gender and current_user.gender.value == 'other' }}>Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Address</label>
+                        <textarea class="form-control" id="address" name="address" rows="2" 
+                                  required>{{ current_user.address }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="city" class="form-label">City</label>
+                            <input type="text" class="form-control" id="city" name="city" 
+                                   value="{{ current_user.city }}" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="pincode" class="form-label">Pincode</label>
+                            <input type="text" class="form-control" id="pincode" name="pincode" 
+                                   value="{{ current_user.pincode }}" required pattern="[0-9]{6}">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-2"></i>Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Account Status -->
+        <div class="card border-0 shadow-sm mt-3">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Account Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-{{ 'check-circle-fill text-success' if current_user.account_status.value == 'active' else 'exclamation-circle-fill text-warning' }} fs-4 me-3"></i>
+                            <div>
+                                <h6 class="mb-0">Account Status</h6>
+                                <small class="text-muted text-capitalize">{{ current_user.account_status.value }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-{{ 'check-circle-fill text-success' if current_user.email_verified else 'x-circle-fill text-danger' }} fs-4 me-3"></i>
+                            <div>
+                                <h6 class="mb-0">Email Verification</h6>
+                                <small class="text-muted">{{ 'Verified' if current_user.email_verified else 'Not Verified' }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-clock fs-4 me-3 text-primary"></i>
+                            <div>
+                                <h6 class="mb-0">Last Login</h6>
+                                <small class="text-muted">
+                                    {{ current_user.last_login.strftime('%d %b %Y, %H:%M') if current_user.last_login else 'Never' }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-calendar-check fs-4 me-3 text-primary"></i>
+                            <div>
+                                <h6 class="mb-0">Member Since</h6>
+                                <small class="text-muted">{{ current_user.created_at.strftime('%d %B %Y') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Danger Zone -->
+        <div class="card border-danger mt-3">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Danger Zone</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-3">
+                    Once you delete your account, there is no going back. Please be certain.
+                </p>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" 
+                        data-bs-target="#deleteAccountModal" disabled>
+                    <i class="bi bi-trash me-2"></i>Delete Account
+                </button>
+                <small class="d-block mt-2 text-muted">
+                    Account deletion is temporarily disabled. Contact support if needed.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Account Modal -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Delete Account
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete your account? This action cannot be undone.</p>
+                <p class="mb-0">All your data including:</p>
+                <ul>
+                    <li>Profile information</li>
+                    <li>Order history</li>
+                    <li>Wallet balance</li>
+                    <li>Ratings and reviews</li>
+                </ul>
+                <p class="text-danger fw-bold">will be permanently deleted.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger">Delete My Account</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

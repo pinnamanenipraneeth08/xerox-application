@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}Register - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus text-primary" style="font-size: 3rem;"></i>
+                    <h3 class="mt-2">Create Account</h3>
+                    <p class="text-muted">Join PrintXero and start printing today</p>
+                </div>
+                
+                <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- Role Selection -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">I want to register as:</label>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="role" id="role_customer" 
+                                       value="customer" {{ 'checked' if request.form.get('role', 'customer') == 'customer' }}>
+                                <label class="btn btn-outline-primary w-100 py-3" for="role_customer">
+                                    <i class="bi bi-person d-block fs-4"></i>
+                                    Customer
+                                </label>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="role" id="role_shop" 
+                                       value="shop_owner" {{ 'checked' if request.form.get('role') == 'shop_owner' }}>
+                                <label class="btn btn-outline-success w-100 py-3" for="role_shop">
+                                    <i class="bi bi-shop d-block fs-4"></i>
+                                    Shop Owner
+                                </label>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="role" id="role_delivery" 
+                                       value="delivery_partner" {{ 'checked' if request.form.get('role') == 'delivery_partner' }}>
+                                <label class="btn btn-outline-warning w-100 py-3" for="role_delivery">
+                                    <i class="bi bi-bicycle d-block fs-4"></i>
+                                    Delivery Partner
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Basic Information -->
+                    <h6 class="text-muted mb-3"><i class="bi bi-person me-2"></i>Basic Information</h6>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   placeholder="Enter your full name" required
+                                   value="{{ request.form.get('full_name', '') }}">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email Address *</label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="Enter your email" required
+                                   value="{{ request.form.get('email', '') }}">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="phone" class="form-label">Phone Number *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">+91</span>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       placeholder="10-digit number" required pattern="[0-9]{10}"
+                                       value="{{ request.form.get('phone', '') }}">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="gender" class="form-label">Gender *</label>
+                            <select class="form-select" id="gender" name="gender" required>
+                                <option value="">Select Gender</option>
+                                <option value="male" {{ 'selected' if request.form.get('gender') == 'male' }}>Male</option>
+                                <option value="female" {{ 'selected' if request.form.get('gender') == 'female' }}>Female</option>
+                                <option value="other" {{ 'selected' if request.form.get('gender') == 'other' }}>Other</option>
+                            </select>
+                            <small class="text-muted">Used for delivery partner matching</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Address -->
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Address *</label>
+                        <textarea class="form-control" id="address" name="address" rows="2" 
+                                  placeholder="Enter your full address" required>{{ request.form.get('address', '') }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="city" class="form-label">City *</label>
+                            <input type="text" class="form-control" id="city" name="city" 
+                                   placeholder="City" required
+                                   value="{{ request.form.get('city', '') }}">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="pincode" class="form-label">Pincode *</label>
+                            <input type="text" class="form-control" id="pincode" name="pincode" 
+                                   placeholder="6-digit pincode" required pattern="[0-9]{6}"
+                                   value="{{ request.form.get('pincode', '') }}">
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Security -->
+                    <h6 class="text-muted mb-3"><i class="bi bi-shield-lock me-2"></i>Security</h6>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="password" class="form-label">Password *</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="password" name="password" 
+                                       placeholder="Create password" required minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password', this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">
+                                <small>Min 8 chars with uppercase, lowercase, number & special character</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="confirm_password" class="form-label">Confirm Password *</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="confirm_password" 
+                                       name="confirm_password" placeholder="Confirm password" required>
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('confirm_password', this)">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Password Strength Indicator -->
+                    <div class="mb-3">
+                        <div class="progress" style="height: 5px;">
+                            <div class="progress-bar" role="progressbar" id="passwordStrength" 
+                                 style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <small id="passwordStrengthText" class="text-muted"></small>
+                    </div>
+                    
+                    <!-- Terms -->
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="terms" name="terms" required>
+                            <label class="form-check-label" for="terms">
+                                I agree to the <a href="{{ url_for('auth.terms') }}" target="_blank">Terms of Service</a> 
+                                and <a href="{{ url_for('auth.terms') }}" target="_blank">Privacy Policy</a>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="bi bi-person-plus me-2"></i>Create Account
+                    </button>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="mb-0">Already have an account?</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary mt-2">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Role Info Cards -->
+        <div class="row g-3 mt-3">
+            <div class="col-md-4">
+                <div class="card border-0 bg-primary bg-opacity-10">
+                    <div class="card-body p-3 text-center">
+                        <i class="bi bi-person text-primary fs-4"></i>
+                        <h6 class="mt-2 mb-1">Customer</h6>
+                        <small class="text-muted">Upload files, get them printed & delivered</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 bg-success bg-opacity-10">
+                    <div class="card-body p-3 text-center">
+                        <i class="bi bi-shop text-success fs-4"></i>
+                        <h6 class="mt-2 mb-1">Shop Owner</h6>
+                        <small class="text-muted">Receive print orders, earn money</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 bg-warning bg-opacity-10">
+                    <div class="card-body p-3 text-center">
+                        <i class="bi bi-bicycle text-warning fs-4"></i>
+                        <h6 class="mt-2 mb-1">Delivery Partner</h6>
+                        <small class="text-muted">Pick up & deliver, flexible earnings</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(fieldId, button) {
+    const field = document.getElementById(fieldId);
+    const icon = button.querySelector('i');
+    
+    if (field.type === 'password') {
+        field.type = 'text';
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+    } else {
+        field.type = 'password';
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+    }
+}
+
+// Password strength checker
+document.getElementById('password').addEventListener('input', function() {
+    const password = this.value;
+    let strength = 0;
+    let text = '';
+    let color = '';
+    
+    if (password.length >= 8) strength += 25;
+    if (password.match(/[a-z]/)) strength += 25;
+    if (password.match(/[A-Z]/)) strength += 25;
+    if (password.match(/[0-9]/) && password.match(/[^a-zA-Z0-9]/)) strength += 25;
+    
+    if (strength <= 25) {
+        text = 'Weak';
+        color = 'bg-danger';
+    } else if (strength <= 50) {
+        text = 'Fair';
+        color = 'bg-warning';
+    } else if (strength <= 75) {
+        text = 'Good';
+        color = 'bg-info';
+    } else {
+        text = 'Strong';
+        color = 'bg-success';
+    }
+    
+    const bar = document.getElementById('passwordStrength');
+    bar.style.width = strength + '%';
+    bar.className = 'progress-bar ' + color;
+    document.getElementById('passwordStrengthText').textContent = text;
+});
+
+// Password match validation
+document.getElementById('confirm_password').addEventListener('input', function() {
+    const password = document.getElementById('password').value;
+    if (this.value !== password) {
+        this.setCustomValidity('Passwords do not match');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+</script>
+{% endblock %}

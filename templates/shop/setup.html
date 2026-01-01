@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop Setup - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0">
+                    <i class="bi bi-shop me-2"></i>
+                    {% if shop %}Edit Shop Details{% else %}Set Up Your Shop{% endif %}
+                </h4>
+            </div>
+            <div class="card-body">
+                {% if not shop %}
+                <div class="alert alert-info mb-4">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Welcome! Please complete your shop setup to start receiving orders.
+                </div>
+                {% endif %}
+                
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- Basic Information -->
+                    <h5 class="mb-3 text-primary"><i class="bi bi-building me-2"></i>Basic Information</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="shop_name" class="form-label">Shop Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="shop_name" name="shop_name" 
+                                   value="{{ shop.shop_name if shop else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Shop Phone</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" 
+                                   value="{{ shop.phone if shop else '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" 
+                                  placeholder="Tell customers about your shop...">{{ shop.description if shop else '' }}</textarea>
+                    </div>
+                    
+                    <!-- Address Information -->
+                    <h5 class="mb-3 mt-4 text-primary"><i class="bi bi-geo-alt me-2"></i>Address</h5>
+                    
+                    <div class="mb-3">
+                        <label for="address" class="form-label">Street Address <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="address" name="address" 
+                               value="{{ shop.address if shop else '' }}" required>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="city" class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="city" name="city" 
+                                   value="{{ shop.city if shop else '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="state" class="form-label">State <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="state" name="state" 
+                                   value="{{ shop.state if shop else '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="pincode" class="form-label">Pincode <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="pincode" name="pincode" 
+                                   value="{{ shop.pincode if shop else '' }}" required pattern="[0-9]{6}">
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="latitude" class="form-label">Latitude</label>
+                            <input type="number" step="any" class="form-control" id="latitude" name="latitude" 
+                                   value="{{ shop.latitude if shop else '' }}" placeholder="e.g., 12.9716">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="longitude" class="form-label">Longitude</label>
+                            <input type="number" step="any" class="form-control" id="longitude" name="longitude" 
+                                   value="{{ shop.longitude if shop else '' }}" placeholder="e.g., 77.5946">
+                        </div>
+                    </div>
+                    
+                    <!-- Services & Pricing -->
+                    <h5 class="mb-3 mt-4 text-primary"><i class="bi bi-printer me-2"></i>Services & Pricing</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="price_per_page_bw" class="form-label">B&W Price (per page) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.5" min="0" class="form-control" id="price_per_page_bw" 
+                                       name="price_per_page_bw" value="{{ shop.price_per_page_bw if shop else '2' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="price_per_page_color" class="form-label">Color Price (per page) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.5" min="0" class="form-control" id="price_per_page_color" 
+                                       name="price_per_page_color" value="{{ shop.price_per_page_color if shop else '10' }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="binding_price" class="form-label">Spiral Binding Price</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" id="binding_price" 
+                                       name="binding_price" value="{{ shop.binding_price if shop else '30' }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="supports_color" 
+                                       name="supports_color" value="yes" {{ 'checked' if shop and shop.supports_color_printing else '' }}>
+                                <label class="form-check-label" for="supports_color">
+                                    Offer Color Printing
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="supports_binding" 
+                                       name="supports_binding" value="yes" {{ 'checked' if shop and shop.supports_spiral_binding else '' }}>
+                                <label class="form-check-label" for="supports_binding">
+                                    Offer Spiral Binding
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="supports_rush" 
+                                       name="supports_rush" value="yes" {{ 'checked' if shop and shop.supports_rush_orders else '' }}>
+                                <label class="form-check-label" for="supports_rush">
+                                    Accept Rush Orders
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Operating Hours -->
+                    <h5 class="mb-3 mt-4 text-primary"><i class="bi bi-clock me-2"></i>Operating Hours</h5>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="opening_time" class="form-label">Opening Time</label>
+                            <input type="time" class="form-control" id="opening_time" name="opening_time" 
+                                   value="{{ shop.opening_time.strftime('%H:%M') if shop and shop.opening_time else '09:00' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="closing_time" class="form-label">Closing Time</label>
+                            <input type="time" class="form-control" id="closing_time" name="closing_time" 
+                                   value="{{ shop.closing_time.strftime('%H:%M') if shop and shop.closing_time else '21:00' }}">
+                        </div>
+                    </div>
+                    
+                    <!-- Submit -->
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle me-2"></i>
+                            {% if shop %}Update Shop{% else %}Create Shop{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if shop %}
+        <div class="text-center mt-3">
+            <a href="{{ url_for('shop.dashboard') }}" class="text-muted">
+                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

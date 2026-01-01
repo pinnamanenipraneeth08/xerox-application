@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Approvals - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">Pending User Approvals</h2>
+                <p class="text-muted mb-0">Review and approve new user registrations</p>
+            </div>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Users
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if users %}
+<div class="row">
+    {% for user in users %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="avatar bg-{{ 'primary' if user.role.value == 'customer' else 'success' if user.role.value == 'shop_owner' else 'warning' if user.role.value == 'delivery_partner' else 'info' }} text-white rounded-circle me-3" 
+                         style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                        {{ user.first_name[0] if user.first_name else 'U' }}
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ user.first_name }} {{ user.last_name }}</h5>
+                        <small class="text-muted">{{ user.email }}</small>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <span class="badge bg-{{ 'primary' if user.role.value == 'customer' else 'success' if user.role.value == 'shop_owner' else 'warning' if user.role.value == 'delivery_partner' else 'info' }} mb-2">
+                        {{ user.role.value|replace('_', ' ')|title }}
+                    </span>
+                    <span class="badge bg-warning">Pending</span>
+                </div>
+                
+                <ul class="list-unstyled small text-muted mb-3">
+                    <li><i class="bi bi-phone me-2"></i>{{ user.phone or 'No phone' }}</li>
+                    <li><i class="bi bi-calendar me-2"></i>Registered: {{ user.created_at.strftime('%d %b %Y, %H:%M') }}</li>
+                    {% if user.gender %}
+                    <li><i class="bi bi-person me-2"></i>{{ user.gender.value|title }}</li>
+                    {% endif %}
+                </ul>
+                
+                <div class="d-flex gap-2">
+                    <form action="{{ url_for('admin.approve_user', user_id=user.id) }}" method="POST" class="flex-grow-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success w-100" 
+                                onclick="return confirm('Approve this user?')">
+                            <i class="bi bi-check-circle me-1"></i>Approve
+                        </button>
+                    </form>
+                    <a href="{{ url_for('admin.user_detail', user_id=user.id) }}" class="btn btn-outline-primary">
+                        <i class="bi bi-eye"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle text-success" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">All Caught Up!</h4>
+        <p class="text-muted mb-0">There are no pending user approvals at this time.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

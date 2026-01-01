@@ -1,0 +1,352 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery Partners - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">Delivery Partners</h2>
+        <p class="text-muted mb-0">Manage delivery partners on the platform</p>
+    </div>
+</div>
+
+<!-- Real-time Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card border-0 shadow-sm h-100 bg-success bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 text-white-50">Online Partners</h6>
+                        <h2 class="mb-0">{{ online_partners }}</h2>
+                    </div>
+                    <i class="bi bi-person-check fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card border-0 shadow-sm h-100 bg-warning bg-gradient text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 opacity-75">Ready for Pickup</h6>
+                        <h2 class="mb-0">{{ ready_for_pickup }}</h2>
+                    </div>
+                    <i class="bi bi-box-seam fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card border-0 shadow-sm h-100 bg-info bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 text-white-50">In Transit</h6>
+                        <h2 class="mb-0">{{ in_transit }}</h2>
+                    </div>
+                    <i class="bi bi-truck fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6 mb-3">
+        <div class="card border-0 shadow-sm h-100 bg-primary bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1 text-white-50">Delivered Today</h6>
+                        <h2 class="mb-0">{{ deliveries_today }}</h2>
+                    </div>
+                    <i class="bi bi-check-circle fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Orders Section -->
+{% if live_orders %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-broadcast text-danger me-2"></i>Live Orders
+            <span class="badge bg-danger pulse ms-2">{{ live_orders|length }}</span>
+        </h5>
+        <button class="btn btn-sm btn-outline-primary" onclick="location.reload()">
+            <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Shop</th>
+                        <th>Delivery Partner</th>
+                        <th>Status</th>
+                        <th>Delivery Address</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in live_orders %}
+                    <tr>
+                        <td>
+                            <strong class="text-primary">{{ order.order_number }}</strong>
+                        </td>
+                        <td>
+                            {% if order.customer %}
+                            {{ order.customer.first_name }} {{ order.customer.last_name }}
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.shop %}
+                            {{ order.shop.name }}
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.delivery_partner and order.delivery_partner.user %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-bicycle me-1"></i>
+                                {{ order.delivery_partner.user.first_name }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                Awaiting Partner
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.status.value == 'ready' %}
+                            <span class="badge bg-warning text-dark">
+                                <i class="bi bi-box-seam me-1"></i>Ready for Pickup
+                            </span>
+                            {% elif order.status.value == 'picked_up' %}
+                            <span class="badge bg-info">
+                                <i class="bi bi-box2 me-1"></i>Picked Up
+                            </span>
+                            {% elif order.status.value == 'on_the_way' %}
+                            <span class="badge bg-primary">
+                                <i class="bi bi-truck me-1"></i>On The Way
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ order.status.value|title }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <small>
+                                {% if order.delivery_address %}
+                                {{ order.delivery_address[:30] }}{% if order.delivery_address|length > 30 %}...{% endif %}
+                                {% else %}
+                                <span class="text-muted">No address</span>
+                                {% endif %}
+                            </small>
+                        </td>
+                        <td>
+                            <small class="text-muted">
+                                {{ order.created_at.strftime('%d %b, %H:%M') }}
+                            </small>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Partners Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Partner</th>
+                        <th>Vehicle</th>
+                        <th>Status</th>
+                        <th>Verified</th>
+                        <th>Rating</th>
+                        <th>Deliveries</th>
+                        <th>Joined</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for partner in partners.items %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar bg-warning text-white rounded-circle me-3" 
+                                     style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                                    {{ partner.user.first_name[0] if partner.user and partner.user.first_name else 'D' }}
+                                </div>
+                                <div>
+                                    {% if partner.user %}
+                                    <strong>{{ partner.user.first_name }} {{ partner.user.last_name }}</strong><br>
+                                    <small class="text-muted">{{ partner.user.phone or 'No phone' }}</small>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">
+                                {{ partner.vehicle_type.value|title if partner.vehicle_type else 'N/A' }}
+                            </span><br>
+                            <small class="text-muted">{{ partner.vehicle_number or '' }}</small>
+                        </td>
+                        <td>
+                            {% if partner.is_available %}
+                            <span class="badge bg-success">Available</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Offline</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if partner.is_verified %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Verified</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            {{ "%.1f"|format(partner.average_rating or 0) }}
+                        </td>
+                        <td>{{ partner.total_deliveries or 0 }}</td>
+                        <td>{{ partner.created_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.delivery_partner_detail', partner_id=partner.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if not partner.is_verified %}
+                            <form action="{{ url_for('admin.verify_delivery_partner', partner_id=partner.id) }}" 
+                                  method="POST" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-success" 
+                                        onclick="return confirm('Verify this delivery partner?')">
+                                    <i class="bi bi-check"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="bi bi-bicycle fs-1 d-block mb-2"></i>
+                            No delivery partners found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if partners.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if partners.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.delivery_partners', page=partners.prev_num) }}">Previous</a>
+        </li>
+        {% endif %}
+        
+        {% for page_num in partners.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == partners.page }}">
+                    <a class="page-link" href="{{ url_for('admin.delivery_partners', page=page_num) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if partners.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.delivery_partners', page=partners.next_num) }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Pulse animation for live indicator */
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(220, 53, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+    }
+}
+
+/* Live orders row hover */
+.table tbody tr:hover {
+    background-color: rgba(0, 123, 255, 0.05);
+}
+
+/* Stats card hover effect */
+.card.bg-success:hover,
+.card.bg-warning:hover,
+.card.bg-info:hover,
+.card.bg-primary:hover {
+    transform: translateY(-2px);
+    transition: transform 0.2s ease;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh every 30 seconds for real-time updates
+let autoRefreshEnabled = true;
+let refreshInterval;
+
+function startAutoRefresh() {
+    refreshInterval = setInterval(function() {
+        if (autoRefreshEnabled) {
+            location.reload();
+        }
+    }, 30000); // 30 seconds
+}
+
+// Start auto-refresh when page loads
+startAutoRefresh();
+
+// Pause auto-refresh when user is interacting with the page
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+        clearInterval(refreshInterval);
+    } else {
+        startAutoRefresh();
+    }
+});
+</script>
+{% endblock %}

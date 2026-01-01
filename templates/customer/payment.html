@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+
+{% block title %}Payment - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item">Upload</li>
+                <li class="breadcrumb-item">Configure</li>
+                <li class="breadcrumb-item">Delivery</li>
+                <li class="breadcrumb-item active">Payment</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">Payment</h2>
+        <p class="text-muted">Step 4 of 4: Complete your order</p>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-success"><i class="bi bi-check"></i> Upload</span>
+            <span class="badge bg-success"><i class="bi bi-check"></i> Configure</span>
+            <span class="badge bg-success"><i class="bi bi-check"></i> Delivery</span>
+            <span class="badge bg-primary">4. Payment</span>
+        </div>
+        <div class="progress" style="height: 5px;">
+            <div class="progress-bar bg-success" role="progressbar" style="width: 100%;" aria-valuenow="100"></div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('customer.payment') }}" id="paymentForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Payment Method -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-credit-card me-2"></i>Select Payment Method</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <!-- Wallet -->
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="payment_method" id="wallet" 
+                                   value="wallet" {{ 'checked' if current_user.wallet_balance >= cost_breakdown.total else '' }}>
+                            <label class="btn btn-outline-primary w-100 p-4 text-start" for="wallet">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="bi bi-wallet2 fs-3 mb-2 d-block"></i>
+                                        <h6 class="mb-1">Wallet</h6>
+                                        <small class="text-muted">Balance: ₹{{ "%.2f"|format(current_user.wallet_balance) }}</small>
+                                    </div>
+                                    {% if current_user.wallet_balance >= cost_breakdown.total %}
+                                    <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                                    {% else %}
+                                    <span class="badge bg-danger">Insufficient</span>
+                                    {% endif %}
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <!-- UPI -->
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="payment_method" id="upi" 
+                                   value="upi" {{ 'checked' if current_user.wallet_balance < cost_breakdown.total else '' }}>
+                            <label class="btn btn-outline-success w-100 p-4 text-start" for="upi">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="bi bi-phone fs-3 mb-2 d-block"></i>
+                                        <h6 class="mb-1">UPI</h6>
+                                        <small class="text-muted">GPay, PhonePe, Paytm</small>
+                                    </div>
+                                    <i class="bi bi-arrow-right"></i>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <!-- Cash on Delivery -->
+                        {% set delivery = session.get('delivery_options', {}) %}
+                        {% if delivery.get('delivery_required', True) %}
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="payment_method" id="cod" value="cod">
+                            <label class="btn btn-outline-warning w-100 p-4 text-start" for="cod">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="bi bi-cash-coin fs-3 mb-2 d-block"></i>
+                                        <h6 class="mb-1">Cash on Delivery</h6>
+                                        <small class="text-muted">Pay when you receive</small>
+                                    </div>
+                                    <i class="bi bi-truck"></i>
+                                </div>
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Wallet Insufficient Notice -->
+                    {% if current_user.wallet_balance < cost_breakdown.total %}
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Your wallet balance is insufficient. Please use UPI or 
+                        <a href="{{ url_for('customer.wallet') }}">add money to wallet</a>.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- UPI Details (shown when UPI selected) -->
+            <div class="card border-0 shadow-sm mb-4" id="upiDetails" style="display: none;">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-phone me-2"></i>UPI Payment</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="upi_id" class="form-label">Enter UPI ID</label>
+                                <input type="text" class="form-control" id="upi_id" name="upi_id"
+                                       placeholder="yourname@upi">
+                            </div>
+                            <p class="text-muted small mb-0">
+                                Or scan the QR code with your UPI app
+                            </p>
+                        </div>
+                        <div class="col-md-6 text-center">
+                            <div class="bg-light p-4 rounded">
+                                <div class="border border-2 p-3 d-inline-block bg-white">
+                                    <!-- Placeholder for QR Code -->
+                                    <i class="bi bi-qr-code" style="font-size: 8rem;"></i>
+                                </div>
+                                <p class="small text-muted mt-2 mb-0">
+                                    Scan to pay ₹{{ "%.2f"|format(cost_breakdown.total) }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Order Review -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Order Review</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Files -->
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-3">Files ({{ session.get('file_configs', [])|length }})</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>File</th>
+                                        <th>Pages</th>
+                                        <th>Options</th>
+                                        <th class="text-end">Cost</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for file in session.get('file_configs', []) %}
+                                    <tr>
+                                        <td class="text-truncate" style="max-width: 200px;">
+                                            {{ file.original_name }}
+                                        </td>
+                                        <td>{{ file.pages_to_print }} × {{ file.copies }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'secondary' if session.get('print_settings', {}).get('color_printing') == false else 'info' }}">
+                                                {{ 'COLOR' if session.get('print_settings', {}).get('color_printing') else 'B&W' }}
+                                            </span>
+                                            {% if session.get('print_settings', {}).get('print_type') == 'double_sided' %}
+                                            <span class="badge bg-success">Double</span>
+                                            {% endif %}
+                                            {% if session.get('print_settings', {}).get('spiral_binding') %}
+                                            <span class="badge bg-warning text-dark">Binding</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">-</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Delivery -->
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-2">Delivery Details</h6>
+                        <div class="bg-light p-3 rounded">
+                            {% set delivery = session.get('delivery_options', {}) %}
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>{{ current_user.full_name }}</strong><br>
+                                    <small class="text-muted">{{ delivery.get('delivery_address') or current_user.address or 'N/A' }}</small><br>
+                                    <small class="text-muted">{{ delivery.get('delivery_city') or current_user.city or '' }}{% if delivery.get('delivery_pincode') or current_user.pincode %}, {{ delivery.get('delivery_pincode') or current_user.pincode }}{% endif %}</small>
+                                </div>
+                                <div class="col-md-6 text-md-end">
+                                    {% set del_type = delivery.get('delivery_type', 'standard') %}
+                                    <span class="badge bg-{{ 'primary' if del_type == 'standard' else 'warning text-dark' if del_type == 'express' else 'danger' }} mb-1">
+                                        {{ del_type|title }}
+                                    </span>
+                                    <br>
+                                    <small class="text-muted">
+                                        {% if del_type == 'standard' %}
+                                        1-2 business days
+                                        {% elif del_type == 'express' %}
+                                        Within 24 hours
+                                        {% else %}
+                                        Within 2 hours
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Terms -->
+            <div class="mb-4">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="terms" name="terms" required>
+                    <label class="form-check-label" for="terms">
+                        I agree to the <a href="{{ url_for('auth.terms') }}" target="_blank">Terms of Service</a> 
+                        and understand that my files will be printed and delivered as configured.
+                    </label>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('customer.delivery_options') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Back
+                </a>
+                <button type="submit" class="btn btn-success btn-lg" id="payBtn">
+                    <i class="bi bi-lock me-2"></i>Pay ₹{{ "%.2f"|format(cost_breakdown.total) }}
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Order Summary -->
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">{{ session.get('file_configs', [])|length }} file(s) ready</p>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Print Cost</span>
+                        <span>₹{{ "%.2f"|format(cost_breakdown.printing_cost) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Binding</span>
+                        <span>₹{{ "%.2f"|format(cost_breakdown.binding_cost) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery ({{ session.get('delivery_options', {}).get('delivery_type', 'standard')|title }})</span>
+                        <span>₹{{ "%.2f"|format(cost_breakdown.delivery_cost) }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between">
+                        <strong>Total</strong>
+                        <strong class="text-primary fs-5">₹{{ "%.2f"|format(cost_breakdown.total) }}</strong>
+                    </div>
+                    
+                    <!-- Wallet Balance -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="d-flex justify-content-between">
+                            <span>Wallet Balance</span>
+                            <strong>₹{{ "%.2f"|format(current_user.wallet_balance) }}</strong>
+                        </div>
+                        {% if current_user.wallet_balance >= cost_breakdown.total %}
+                        <small class="text-success">
+                            <i class="bi bi-check-circle me-1"></i>Sufficient balance
+                        </small>
+                        {% else %}
+                        <small class="text-danger">
+                            <i class="bi bi-x-circle me-1"></i>Need ₹{{ "%.2f"|format(cost_breakdown.total - current_user.wallet_balance) }} more
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Security Badge -->
+                <div class="card-footer bg-light text-center py-3">
+                    <i class="bi bi-shield-lock text-success me-2"></i>
+                    <small class="text-muted">Secure Payment</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+// Show/hide UPI details
+document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        document.getElementById('upiDetails').style.display = 
+            this.value === 'upi' ? 'block' : 'none';
+    });
+});
+
+// Initialize
+if (document.getElementById('upi').checked) {
+    document.getElementById('upiDetails').style.display = 'block';
+}
+
+// Form validation
+document.getElementById('paymentForm').addEventListener('submit', function(e) {
+    const walletSelected = document.getElementById('wallet').checked;
+    const walletBalance = {{ current_user.wallet_balance }};
+    const totalAmount = {{ cost_breakdown.total }};
+    
+    if (walletSelected && walletBalance < totalAmount) {
+        e.preventDefault();
+        alert('Insufficient wallet balance. Please use UPI or add money to your wallet.');
+        return false;
+    }
+    
+    if (!document.getElementById('terms').checked) {
+        e.preventDefault();
+        alert('Please agree to the terms and conditions.');
+        return false;
+    }
+    
+    // Disable button to prevent double submission
+    document.getElementById('payBtn').disabled = true;
+    document.getElementById('payBtn').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+});
+</script>
+{% endblock %}

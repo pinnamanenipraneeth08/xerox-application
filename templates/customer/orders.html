@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}My Orders - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-1">My Orders</h2>
+        <p class="text-muted">View and track all your orders</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{{ url_for('customer.upload') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>New Order
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="GET" class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" name="search" placeholder="Search orders..."
+                           value="{{ request.args.get('search', '') }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="status">
+                    <option value="">All Status</option>
+                    <option value="pending" {{ 'selected' if request.args.get('status') == 'pending' }}>Pending</option>
+                    <option value="confirmed" {{ 'selected' if request.args.get('status') == 'confirmed' }}>Confirmed</option>
+                    <option value="printing" {{ 'selected' if request.args.get('status') == 'printing' }}>Printing</option>
+                    <option value="ready" {{ 'selected' if request.args.get('status') == 'ready' }}>Ready</option>
+                    <option value="out_for_delivery" {{ 'selected' if request.args.get('status') == 'out_for_delivery' }}>Out for Delivery</option>
+                    <option value="delivered" {{ 'selected' if request.args.get('status') == 'delivered' }}>Delivered</option>
+                    <option value="cancelled" {{ 'selected' if request.args.get('status') == 'cancelled' }}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="sort">
+                    <option value="newest" {{ 'selected' if request.args.get('sort', 'newest') == 'newest' }}>Newest First</option>
+                    <option value="oldest" {{ 'selected' if request.args.get('sort') == 'oldest' }}>Oldest First</option>
+                    <option value="amount_high" {{ 'selected' if request.args.get('sort') == 'amount_high' }}>Amount: High to Low</option>
+                    <option value="amount_low" {{ 'selected' if request.args.get('sort') == 'amount_low' }}>Amount: Low to High</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders List -->
+{% if orders %}
+<div class="row">
+    {% for order in orders %}
+    <div class="col-12 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-2">
+                        <small class="text-muted">Order ID</small>
+                        <h6 class="mb-0">#{{ order.order_number }}</h6>
+                        <small class="text-muted">{{ order.created_at.strftime('%d %b %Y') }}</small>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">Files</small>
+                        <p class="mb-0">{{ order.files|list|length }} file(s)</p>
+                        <small class="text-muted">
+                            {% for file in order.files|list %}{% if loop.index <= 2 %}
+                            {{ file.original_filename|truncate(20) }}{% if loop.index < 2 and not loop.last %}, {% endif %}
+                            {% endif %}{% endfor %}
+                            {% if order.files|list|length > 2 %}...{% endif %}
+                        </small>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted">Delivery</small>
+                        <p class="mb-0">
+                            <span class="badge bg-{{ 'primary' if order.delivery_type.value == 'standard' else 'warning text-dark' if order.delivery_type.value == 'express' else 'danger' }}">
+                                {{ order.delivery_type.value|title }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted">Amount</small>
+                        <h6 class="mb-0 text-primary">₹{{ "%.2f"|format(order.total_amount) }}</h6>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted">Status</small>
+                        <p class="mb-0">
+                            <span class="badge bg-{{ 
+                                'secondary' if order.status.value == 'pending' 
+                                else 'info' if order.status.value in ['confirmed', 'printing'] 
+                                else 'warning text-dark' if order.status.value == 'ready'
+                                else 'primary' if order.status.value == 'out_for_delivery'
+                                else 'success' if order.status.value == 'delivered' 
+                                else 'danger' }}">
+                                {{ order.status.value|replace('_', ' ')|title }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-1 text-end">
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm" type="button" 
+                                    data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('customer.track_order', order_id=order.id) }}">
+                                        <i class="bi bi-eye me-2"></i>View Details
+                                    </a>
+                                </li>
+                                {% if order.status.value == 'delivered' and not order.customer_rating %}
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('customer.rate_order', order_id=order.id) }}">
+                                        <i class="bi bi-star me-2"></i>Rate Order
+                                    </a>
+                                </li>
+                                {% endif %}
+                                {% if order.status.value in ['pending', 'confirmed'] %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-danger" href="#" 
+                                       onclick="confirmCancel({{ order.id }})">
+                                        <i class="bi bi-x-circle me-2"></i>Cancel Order
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar for Active Orders -->
+                {% if order.status.value not in ['delivered', 'cancelled'] %}
+                <div class="mt-3 pt-3 border-top">
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="{{ 'text-success' if order.status.value in ['pending', 'confirmed', 'printing', 'ready', 'out_for_delivery'] else 'text-muted' }}">
+                            <i class="bi bi-check-circle-fill me-1"></i>Ordered
+                        </span>
+                        <span class="{{ 'text-success' if order.status.value in ['confirmed', 'printing', 'ready', 'out_for_delivery'] else 'text-muted' }}">
+                            Confirmed
+                        </span>
+                        <span class="{{ 'text-success' if order.status.value in ['printing', 'ready', 'out_for_delivery'] else 'text-muted' }}">
+                            Printing
+                        </span>
+                        <span class="{{ 'text-success' if order.status.value in ['ready', 'out_for_delivery'] else 'text-muted' }}">
+                            Ready
+                        </span>
+                        <span class="{{ 'text-success' if order.status.value == 'out_for_delivery' else 'text-muted' }}">
+                            Out for Delivery
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 5px;">
+                        {% set progress = {'pending': 10, 'confirmed': 30, 'printing': 50, 'ready': 70, 'out_for_delivery': 90}[order.status.value] or 0 %}
+                        <div class="progress-bar bg-success" style="width: {{ progress }}%"></div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if pagination and pagination.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+            <a class="page-link" href="?page={{ pagination.prev_num }}&status={{ request.args.get('status', '') }}&search={{ request.args.get('search', '') }}">
+                Previous
+            </a>
+        </li>
+        {% for page_num in pagination.iter_pages() %}
+            {% if page_num %}
+            <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                <a class="page-link" href="?page={{ page_num }}&status={{ request.args.get('status', '') }}&search={{ request.args.get('search', '') }}">
+                    {{ page_num }}
+                </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+            <a class="page-link" href="?page={{ pagination.next_num }}&status={{ request.args.get('status', '') }}&search={{ request.args.get('search', '') }}">
+                Next
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<!-- No Orders -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">No Orders Found</h4>
+        <p class="text-muted">
+            {% if request.args.get('search') or request.args.get('status') %}
+            No orders match your filters. Try adjusting your search criteria.
+            {% else %}
+            You haven't placed any orders yet. Start by uploading your files!
+            {% endif %}
+        </p>
+        <a href="{{ url_for('customer.upload') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>Create New Order
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Cancel Confirmation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Cancel Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to cancel this order?</p>
+                <p class="text-muted small mb-0">
+                    If payment was made, the amount will be refunded to your wallet.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Order</button>
+                <form id="cancelForm" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">Cancel Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmCancel(orderId) {
+    document.getElementById('cancelForm').action = '/customer/order/' + orderId + '/cancel';
+    new bootstrap.Modal(document.getElementById('cancelModal')).show();
+}
+</script>
+{% endblock %}

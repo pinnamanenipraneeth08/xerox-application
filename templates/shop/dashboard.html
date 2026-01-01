@@ -1,0 +1,496 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop Dashboard - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-1">Welcome, {{ current_user.full_name }}!</h2>
+        <p class="text-muted">
+            {% if shop %}
+            {{ shop.shop_name }} • 
+            <span class="badge bg-{{ 'success' if shop.availability.value == 'online' else 'warning text-dark' if shop.availability.value == 'busy' else 'secondary' }}">
+                {{ shop.availability.value|title }}
+            </span>
+            {% else %}
+            Complete your shop setup to start receiving orders
+            {% endif %}
+        </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        {% if shop %}
+        <div class="btn-group">
+            <button type="button" class="btn btn-{{ 'success' if shop.availability.value == 'online' else 'secondary' }}" 
+                    onclick="toggleAvailability()">
+                <i class="bi bi-{{ 'toggle-on' if shop.availability.value == 'online' else 'toggle-off' }} me-2"></i>
+                {{ 'Online' if shop.availability.value == 'online' else 'Offline' }}
+            </button>
+        </div>
+        {% else %}
+        <a href="{{ url_for('shop.setup') }}" class="btn btn-primary">
+            <i class="bi bi-shop me-2"></i>Setup Shop
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not shop %}
+<!-- Setup Prompt -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-shop text-primary" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">Complete Your Shop Setup</h4>
+        <p class="text-muted">
+            Set up your print shop details to start receiving orders from customers.
+        </p>
+        <a href="{{ url_for('shop.setup') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-arrow-right me-2"></i>Get Started
+        </a>
+    </div>
+</div>
+{% else %}
+
+<!-- Stats Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="card border-0 bg-primary bg-opacity-10">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ stats.pending_orders or 0 }}</h3>
+                        <small class="text-muted">Pending</small>
+                    </div>
+                    <i class="bi bi-hourglass-split text-primary fs-2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-6">
+        <div class="card border-0 bg-warning bg-opacity-10">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ stats.printing_orders or 0 }}</h3>
+                        <small class="text-muted">Printing</small>
+                    </div>
+                    <i class="bi bi-printer text-warning fs-2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-6">
+        <div class="card border-0 bg-success bg-opacity-10">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">{{ stats.completed_today or 0 }}</h3>
+                        <small class="text-muted">Completed Today</small>
+                    </div>
+                    <i class="bi bi-check-circle text-success fs-2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-6">
+        <div class="card border-0 bg-info bg-opacity-10">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-0">₹{{ "%.0f"|format(stats.today_earnings or 0) }}</h3>
+                        <small class="text-muted">Today's Earnings</small>
+                    </div>
+                    <i class="bi bi-currency-rupee text-info fs-2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Incoming Orders -->
+    <div class="col-md-8 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-inbox me-2"></i>My Orders</h5>
+                <div>
+                    <a href="{{ url_for('shop.incoming_orders') }}" class="btn btn-sm btn-success me-2">
+                        <i class="bi bi-search me-1"></i>Find New Orders
+                    </a>
+                    <a href="{{ url_for('shop.orders') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if incoming_orders %}
+                <div class="list-group list-group-flush">
+                    {% for order in incoming_orders %}
+                    <div class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex justify-content-between">
+                                    <h6 class="mb-1">Order #{{ order.order_number }}</h6>
+                                    <span class="badge bg-{{ 'danger' if order.delivery_type.value == 'rush' else 'warning text-dark' if order.delivery_type.value == 'express' else 'primary' }}">
+                                        {{ order.delivery_type.value|title }}
+                                    </span>
+                                </div>
+                                <p class="mb-1 text-muted small">
+                                    {{ order.files|list|length }} file(s) • 
+                                    {{ order.files|list|sum(attribute='pages_to_print') }} total pages •
+                                    {{ order.created_at.strftime('%H:%M') }}
+                                </p>
+                                <div class="mt-2">
+                                    {% for file in order.files[:3] %}
+                                    <span class="badge bg-light text-dark me-1">
+                                        <i class="bi bi-file-earmark me-1"></i>{{ file.original_filename|truncate(15) }}
+                                    </span>
+                                    {% endfor %}
+                                    {% if order.files|list|length > 3 %}
+                                    <span class="badge bg-light text-dark">+{{ order.files|list|length - 3 }} more</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="ms-3 text-end">
+                                <p class="mb-1 fw-bold text-primary">₹{{ "%.2f"|format(order.printing_cost) }}</p>
+                                {% if order.status.value == 'paid' %}
+                                <button type="button" class="btn btn-success btn-sm" 
+                                        onclick="showAcceptModal('{{ order.id }}', '{{ order.order_number }}')">
+                                    <i class="bi bi-check-lg me-1"></i>Accept
+                                </button>
+                                {% elif order.status.value == 'accepted' %}
+                                <button type="button" class="btn btn-warning btn-sm"
+                                        onclick="showPrintModal('{{ order.id }}', '{{ order.order_number }}')">
+                                    <i class="bi bi-printer me-1"></i>Print
+                                </button>
+                                {% elif order.status.value == 'printing' %}
+                                <button type="button" class="btn btn-info btn-sm"
+                                        onclick="showReadyModal('{{ order.id }}', '{{ order.order_number }}')">
+                                    <i class="bi bi-check-circle me-1"></i>Done
+                                </button>
+                                {% endif %}
+                                <a href="{{ url_for('shop.order_detail', order_id=order.id) }}" class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-2 mb-0">No incoming orders</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Currently Printing -->
+        {% if printing_orders %}
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-warning bg-opacity-10 py-3">
+                <h5 class="mb-0"><i class="bi bi-printer me-2"></i>Currently Printing</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for order in printing_orders %}
+                    <div class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">Order #{{ order.order_number }}</h6>
+                                <small class="text-muted">
+                                    {{ order.files|list|length }} file(s) • Started {{ order.updated_at.strftime('%H:%M') }}
+                                </small>
+                            </div>
+                            <form action="{{ url_for('shop.mark_ready', order_id=order.id) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check-circle me-1"></i>Mark Ready
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-md-4">
+        <!-- Shop Info -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-shop me-2"></i>Shop Details</h6>
+            </div>
+            <div class="card-body">
+                <h5 class="mb-1">{{ shop.shop_name }}</h5>
+                <p class="text-muted small mb-3">{{ shop.address }}, {{ shop.city }}</p>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Rating</small>
+                    <div class="text-warning">
+                        {% for i in range(5) %}
+                        <i class="bi bi-star{{ '-fill' if i < (shop.average_rating or 0)|round else '' }}"></i>
+                        {% endfor %}
+                        <span class="text-muted ms-1">({{ shop.rating_count }} reviews)</span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Capabilities</small>
+                    <div>
+                        {% if shop.has_color_printing %}
+                        <span class="badge bg-info me-1">Color</span>
+                        {% endif %}
+                        {% if shop.has_binding %}
+                        <span class="badge bg-warning text-dark me-1">Binding</span>
+                        {% endif %}
+                        <span class="badge bg-secondary">B&W</span>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('shop.setup') }}" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="bi bi-pencil me-1"></i>Edit Shop
+                </a>
+            </div>
+        </div>
+        
+        <!-- Earnings Summary -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-wallet2 me-2"></i>Earnings</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Today</span>
+                    <strong>₹{{ "%.2f"|format(stats.today_earnings or 0) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">This Week</span>
+                    <strong>₹{{ "%.2f"|format(stats.week_earnings or 0) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">This Month</span>
+                    <strong>₹{{ "%.2f"|format(stats.month_earnings or 0) }}</strong>
+                </div>
+                <a href="{{ url_for('shop.earnings') }}" class="btn btn-outline-success btn-sm w-100">
+                    View Details
+                </a>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('shop.orders') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-check me-2"></i>All Orders
+                    </a>
+                    <a href="{{ url_for('shop.earnings') }}" class="btn btn-outline-success">
+                        <i class="bi bi-graph-up me-2"></i>Earnings Report
+                    </a>
+                    <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-person me-2"></i>Profile Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function toggleAvailability() {
+    fetch('{{ url_for("shop.toggle_availability") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+// Modal functions for order actions
+function showAcceptModal(orderId, orderNumber) {
+    document.getElementById('acceptOrderId').value = orderId;
+    document.getElementById('acceptOrderNumber').textContent = orderNumber;
+    document.getElementById('acceptForm').action = '/shop/order/' + orderId + '/accept';
+    new bootstrap.Modal(document.getElementById('acceptModal')).show();
+}
+
+function showPrintModal(orderId, orderNumber) {
+    document.getElementById('printOrderId').value = orderId;
+    document.getElementById('printOrderNumber').textContent = orderNumber;
+    document.getElementById('printForm').action = '/shop/order/' + orderId + '/start-printing';
+    new bootstrap.Modal(document.getElementById('startPrintingModal')).show();
+}
+
+function showReadyModal(orderId, orderNumber) {
+    document.getElementById('readyOrderId').value = orderId;
+    document.getElementById('readyOrderNumber').textContent = orderNumber;
+    document.getElementById('readyForm').action = '/shop/order/' + orderId + '/mark-ready';
+    new bootstrap.Modal(document.getElementById('markReadyModal')).show();
+}
+
+// Add loading state to form submissions
+document.addEventListener('DOMContentLoaded', function() {
+    const forms = document.querySelectorAll('form[id$="Form"]');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) {
+                btn.classList.add('btn-loading');
+                btn.disabled = true;
+            }
+        });
+    });
+});
+</script>
+
+<!-- Accept Order Modal -->
+<div class="modal fade" id="acceptModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-check-circle me-2"></i>Accept Order</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="acceptForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="order_id" id="acceptOrderId">
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-box-seam text-success" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">Accept Order #<span id="acceptOrderNumber"></span>?</h5>
+                    <p class="text-muted mb-0">You will be responsible for printing this order.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-lg me-1"></i>Accept Order
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Start Printing Modal -->
+<div class="modal fade" id="startPrintingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="bi bi-printer me-2"></i>Start Printing</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="printForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="order_id" id="printOrderId">
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-printer-fill text-warning" style="font-size: 3rem;"></i>
+                    <h5 class="mt-3">Start Printing Order #<span id="printOrderNumber"></span>?</h5>
+                    <p class="text-muted mb-0">The customer will be notified that printing has started.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-printer me-1"></i>Start Printing
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Mark Ready (Printing Completed) Modal -->
+<div class="modal fade" id="markReadyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-check-circle me-2"></i>Printing Completed</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="readyForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="order_id" id="readyOrderId">
+                <div class="modal-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    </div>
+                    <h4 class="text-success">Printing Completed!</h4>
+                    <p class="text-muted mb-3">Order #<span id="readyOrderNumber"></span> is ready for pickup/delivery.</p>
+                    <div class="mb-3 text-start">
+                        <label for="ready_remarks" class="form-label">Add any notes (optional)</label>
+                        <textarea name="remarks" id="ready_remarks" class="form-control" rows="2" placeholder="e.g., Extra copies included..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-1"></i>Mark as Ready
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Success Toast -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
+    <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="bi bi-check-circle me-2"></i>
+                <span id="toastMessage">Operation completed!</span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Loading state for buttons */
+.btn-loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+.btn-loading::after {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    margin-left: 0.5rem;
+    animation: spinner 0.75s linear infinite;
+}
+@keyframes spinner {
+    to { transform: rotate(360deg); }
+}
+
+/* Mobile responsiveness */
+@media (max-width: 576px) {
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    .modal-body i[style*="font-size: 4rem"] {
+        font-size: 3rem !important;
+    }
+    .modal-body i[style*="font-size: 3rem"] {
+        font-size: 2.5rem !important;
+    }
+}
+</style>
+{% endblock %}

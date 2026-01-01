@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Management - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">Order Management</h2>
+        <p class="text-muted mb-0">View and manage all orders</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Search Order #</label>
+                <input type="text" name="search" class="form-control" 
+                       placeholder="Order number..." value="{{ request.args.get('search', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for status in OrderStatus %}
+                    <option value="{{ status.value }}" {{ 'selected' if request.args.get('status') == status.value }}>
+                        {{ status.value|replace('_', ' ')|title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Delivery Type</label>
+                <select name="delivery_type" class="form-select">
+                    <option value="">All Types</option>
+                    {% for dtype in DeliveryType %}
+                    <option value="{{ dtype.value }}" {{ 'selected' if request.args.get('delivery_type') == dtype.value }}>
+                        {{ dtype.value|replace('_', ' ')|title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search me-1"></i>Filter
+                </button>
+                <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Shop</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders.items %}
+                    <tr>
+                        <td>
+                            <strong>#{{ order.order_number }}</strong>
+                        </td>
+                        <td>
+                            {% if order.customer %}
+                            {{ order.customer.first_name }} {{ order.customer.last_name }}
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.shop %}
+                            {{ order.shop.name }}
+                            {% else %}
+                            <span class="text-muted">Not assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>₹{{ "%.2f"|format(order.total_amount or 0) }}</td>
+                        <td>
+                            {% set status_colors = {
+                                'pending_payment': 'secondary',
+                                'paid': 'info',
+                                'confirmed': 'primary',
+                                'printing': 'warning',
+                                'ready': 'success',
+                                'picked_up': 'info',
+                                'out_for_delivery': 'primary',
+                                'delivered': 'success',
+                                'cancelled': 'danger',
+                                'refunded': 'dark'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }}">
+                                {{ order.status.value|replace('_', ' ')|title }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if order.delivery_required %}
+                            <span class="badge bg-info">
+                                {{ order.delivery_type.value|replace('_', ' ')|title if order.delivery_type else 'Delivery' }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary">Pickup</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ order.created_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.order_detail', order_id=order.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="bi bi-box-seam fs-1 d-block mb-2"></i>
+                            No orders found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if orders.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if orders.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.orders', page=orders.prev_num, **request.args) }}">Previous</a>
+        </li>
+        {% endif %}
+        
+        {% for page_num in orders.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == orders.page }}">
+                    <a class="page-link" href="{{ url_for('admin.orders', page=page_num, **request.args) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if orders.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.orders', page=orders.next_num, **request.args) }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

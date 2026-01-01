@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Files - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Upload Files</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">Upload Your Files</h2>
+        <p class="text-muted">Step 1 of 4: Select files to print</p>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-primary">1. Upload</span>
+            <span class="badge bg-secondary">2. Configure</span>
+            <span class="badge bg-secondary">3. Delivery</span>
+            <span class="badge bg-secondary">4. Payment</span>
+        </div>
+        <div class="progress" style="height: 5px;">
+            <div class="progress-bar" role="progressbar" style="width: 25%;" aria-valuenow="25"></div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('customer.upload') }}" enctype="multipart/form-data" id="uploadForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- Drag and Drop Zone -->
+                    <div class="upload-zone border-2 border-dashed rounded p-5 text-center mb-4" id="dropZone">
+                        <i class="bi bi-cloud-upload text-primary" style="font-size: 4rem;"></i>
+                        <h4 class="mt-3">Drag & Drop Files Here</h4>
+                        <p class="text-muted mb-3">or click to browse</p>
+                        <input type="file" class="d-none" id="fileInput" name="files" multiple 
+                               accept=".pdf,.doc,.docx,.txt,.rtf,.odt">
+                        <button type="button" class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                            <i class="bi bi-folder2-open me-2"></i>Browse Files
+                        </button>
+                    </div>
+                    
+                    <!-- File List -->
+                    <div id="fileList" class="mb-4" style="display: none;">
+                        <h6 class="mb-3"><i class="bi bi-files me-2"></i>Selected Files</h6>
+                        <ul class="list-group" id="fileListItems"></ul>
+                        <div class="mt-2 text-end">
+                            <small class="text-muted"><span id="fileCount">0</span>/7 files selected</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Order Instructions -->
+                    <div class="mb-4">
+                        <label for="instructions" class="form-label">Special Instructions (Optional)</label>
+                        <textarea class="form-control" id="instructions" name="instructions" rows="3"
+                                  placeholder="Any specific requirements for your order..."></textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('customer.dashboard') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="continueBtn" disabled>
+                            Continue <i class="bi bi-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Guidelines Card -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Upload Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex align-items-start mb-3">
+                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <div>
+                            <strong>Supported Formats</strong>
+                            <p class="text-muted small mb-0">PDF, DOC, DOCX, TXT, RTF, ODT</p>
+                        </div>
+                    </li>
+                    <li class="d-flex align-items-start mb-3">
+                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <div>
+                            <strong>Maximum Files</strong>
+                            <p class="text-muted small mb-0">Up to 7 files per order</p>
+                        </div>
+                    </li>
+                    <li class="d-flex align-items-start mb-3">
+                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <div>
+                            <strong>File Size Limit</strong>
+                            <p class="text-muted small mb-0">50 MB per file</p>
+                        </div>
+                    </li>
+                    <li class="d-flex align-items-start">
+                        <i class="bi bi-shield-check text-primary me-2 mt-1"></i>
+                        <div>
+                            <strong>Security</strong>
+                            <p class="text-muted small mb-0">Files are scanned for viruses and handled securely</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Pricing Preview -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-currency-rupee me-2"></i>Pricing</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td>PDF (B&W)</td>
+                            <td class="text-end">₹1.00/page</td>
+                        </tr>
+                        <tr>
+                            <td>DOC/DOCX (B&W)</td>
+                            <td class="text-end">₹1.50/page</td>
+                        </tr>
+                        <tr>
+                            <td>Color Printing</td>
+                            <td class="text-end">3x rate</td>
+                        </tr>
+                        <tr>
+                            <td>Double-sided</td>
+                            <td class="text-end">20% off</td>
+                        </tr>
+                        <tr>
+                            <td>Spiral Binding</td>
+                            <td class="text-end">₹25.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.upload-zone {
+    border: 2px dashed #dee2e6;
+    background: #f8f9fa;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+.border-dashed {
+    border-style: dashed !important;
+}
+</style>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const fileListItems = document.getElementById('fileListItems');
+const fileCount = document.getElementById('fileCount');
+const continueBtn = document.getElementById('continueBtn');
+
+let selectedFiles = [];
+const maxFiles = 7;
+const maxSize = 50 * 1024 * 1024; // 50MB
+const allowedTypes = ['application/pdf', 'application/msword', 
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'text/plain', 'application/rtf', 'application/vnd.oasis.opendocument.text'];
+
+// Drag and Drop
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+
+dropZone.addEventListener('click', () => {
+    fileInput.click();
+});
+
+fileInput.addEventListener('change', () => {
+    handleFiles(fileInput.files);
+});
+
+function handleFiles(files) {
+    for (let file of files) {
+        if (selectedFiles.length >= maxFiles) {
+            alert('Maximum ' + maxFiles + ' files allowed per order');
+            break;
+        }
+        
+        if (file.size > maxSize) {
+            alert(file.name + ' is too large. Maximum size is 50MB');
+            continue;
+        }
+        
+        // Check if file already added
+        if (selectedFiles.some(f => f.name === file.name)) {
+            continue;
+        }
+        
+        selectedFiles.push(file);
+    }
+    
+    updateFileList();
+}
+
+function updateFileList() {
+    if (selectedFiles.length > 0) {
+        fileList.style.display = 'block';
+        fileListItems.innerHTML = '';
+        
+        selectedFiles.forEach((file, index) => {
+            const ext = file.name.split('.').pop().toLowerCase();
+            const icon = ext === 'pdf' ? 'bi-file-pdf text-danger' : 
+                         ext === 'doc' || ext === 'docx' ? 'bi-file-word text-primary' : 
+                         'bi-file-text text-secondary';
+            
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-center';
+            li.innerHTML = `
+                <div>
+                    <i class="bi ${icon} me-2"></i>
+                    <span>${file.name}</span>
+                    <small class="text-muted ms-2">(${formatBytes(file.size)})</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFile(${index})">
+                    <i class="bi bi-x"></i>
+                </button>
+            `;
+            fileListItems.appendChild(li);
+        });
+        
+        fileCount.textContent = selectedFiles.length;
+        continueBtn.disabled = false;
+        
+        // Update file input
+        const dt = new DataTransfer();
+        selectedFiles.forEach(file => dt.items.add(file));
+        fileInput.files = dt.files;
+    } else {
+        fileList.style.display = 'none';
+        continueBtn.disabled = true;
+    }
+}
+
+function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    updateFileList();
+}
+
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+</script>
+{% endblock %}

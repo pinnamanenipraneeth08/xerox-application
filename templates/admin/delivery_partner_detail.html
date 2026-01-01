@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery Partner Details - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Admin</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.delivery_partners') }}">Delivery Partners</a></li>
+                <li class="breadcrumb-item active">{{ partner.user.name }}</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">{{ partner.user.name }}</h2>
+        <p class="text-muted">
+            <span class="badge bg-{{ 'success' if partner.is_verified else 'warning text-dark' }}">
+                {{ 'Verified' if partner.is_verified else 'Pending Verification' }}
+            </span>
+            <span class="badge bg-{{ 'success' if partner.is_online else 'secondary' }} ms-1">
+                {{ 'Online' if partner.is_online else 'Offline' }}
+            </span>
+            <span class="badge bg-{{ 'primary' if partner.is_available else 'warning text-dark' }} ms-1">
+                {{ 'Available' if partner.is_available else 'Busy' }}
+            </span>
+        </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        {% if not partner.is_verified %}
+        <form action="{{ url_for('admin.verify_delivery_partner', partner_id=partner.id) }}" method="POST" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check-circle me-1"></i>Verify Partner
+            </button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('admin.delivery_partners') }}" class="btn btn-outline-secondary ms-2">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Partner Information -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-person me-2"></i>Partner Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="text-muted" width="40%">Name</td>
+                                <td><strong>{{ partner.user.name }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Email</td>
+                                <td>{{ partner.user.email }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Phone</td>
+                                <td>{{ partner.user.phone or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Gender</td>
+                                <td>{{ partner.user.gender|title if partner.user.gender else 'Not specified' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">City</td>
+                                <td>{{ partner.user.city or 'Not provided' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td class="text-muted" width="40%">Vehicle Type</td>
+                                <td><strong>{{ partner.vehicle_type|title if partner.vehicle_type else 'Not set' }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Vehicle Number</td>
+                                <td>{{ partner.vehicle_number or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">License Number</td>
+                                <td>{{ partner.license_number or 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">ID Proof Type</td>
+                                <td>{{ partner.id_proof_type|title if partner.id_proof_type else 'Not provided' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">ID Proof Number</td>
+                                <td>{{ partner.id_proof_number or 'Not provided' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Deliveries -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Recent Deliveries</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if deliveries %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Order</th>
+                                <th>Customer</th>
+                                <th>Status</th>
+                                <th>Type</th>
+                                <th>Date</th>
+                                <th class="text-end">Earnings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in deliveries %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('admin.order_detail', order_id=order.id) }}">
+                                        {{ order.order_number }}
+                                    </a>
+                                </td>
+                                <td>{{ order.customer.name }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if order.status.value == 'delivered' else 'primary' if order.status.value == 'on_the_way' else 'warning text-dark' }}">
+                                        {{ order.status.value|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if order.delivery_type.value == 'rush' else 'warning text-dark' if order.delivery_type.value == 'express' else 'secondary' }}">
+                                        {{ order.delivery_type.value|title }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small>{{ order.created_at.strftime('%d %b %Y') }}</small>
+                                </td>
+                                <td class="text-end text-success">
+                                    ₹{{ "%.2f"|format(order.delivery_earnings or 0) }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-2 mb-0">No deliveries yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Statistics -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-graph-up me-2"></i>Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Total Deliveries</span>
+                    <strong>{{ partner.total_deliveries or 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Completed Deliveries</span>
+                    <strong>{{ partner.completed_deliveries or 0 }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Total Earnings</span>
+                    <strong class="text-success">₹{{ "%.2f"|format(partner.total_earnings or 0) }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Total Tips</span>
+                    <strong class="text-info">₹{{ "%.2f"|format(partner.total_tips or 0) }}</strong>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Average Rating</span>
+                    <strong>
+                        {% if partner.average_rating %}
+                        <i class="bi bi-star-fill text-warning"></i>
+                        {{ "%.1f"|format(partner.average_rating) }}
+                        {% else %}
+                        <span class="text-muted">No ratings</span>
+                        {% endif %}
+                    </strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Verification Status -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-shield-check me-2"></i>Verification Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Profile Verified</span>
+                    {% if partner.is_verified %}
+                    <span class="badge bg-success">Yes</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                </div>
+                {% if partner.verified_at %}
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Verified At</span>
+                    <small>{{ partner.verified_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                </div>
+                {% endif %}
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted">Background Check</span>
+                    {% if partner.background_check_passed %}
+                    <span class="badge bg-success">Passed</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Pending</span>
+                    {% endif %}
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Joined</span>
+                    <small>{{ partner.created_at.strftime('%d %b %Y') }}</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Actions</h6>
+            </div>
+            <div class="card-body">
+                {% if not partner.is_verified %}
+                <form action="{{ url_for('admin.verify_delivery_partner', partner_id=partner.id) }}" method="POST" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle me-1"></i>Verify Partner
+                    </button>
+                </form>
+                {% endif %}
+                
+                <a href="{{ url_for('admin.user_detail', user_id=partner.user_id) }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-person me-1"></i>View User Profile
+                </a>
+                
+                <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#suspendModal">
+                    <i class="bi bi-ban me-1"></i>Suspend Partner
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Suspend Modal -->
+<div class="modal fade" id="suspendModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Suspend Delivery Partner</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to suspend <strong>{{ partner.user.name }}</strong>?</p>
+                <p class="text-muted small">This will prevent them from accepting new deliveries.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('admin.suspend_user', user_id=partner.user_id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">Suspend Partner</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,521 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_number }} - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.orders') }}">Orders</a></li>
+                <li class="breadcrumb-item active">{{ order.order_number }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">Order #{{ order.order_number }}</h2>
+                <p class="text-muted mb-0">Placed on {{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+            </div>
+            <div>
+                {% set status_colors = {
+                    'pending': 'secondary',
+                    'pending_payment': 'warning',
+                    'paid': 'info',
+                    'accepted': 'primary',
+                    'processing': 'primary',
+                    'printing': 'info',
+                    'ready': 'success',
+                    'out_for_delivery': 'primary',
+                    'delivered': 'success',
+                    'completed': 'success',
+                    'cancelled': 'danger'
+                } %}
+                <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }} fs-6">
+                    {{ order.status.value|replace('_', ' ')|title }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Customer Information -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-person me-2"></i>Customer Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Customer Name</small>
+                        <strong>{{ order.customer.full_name }}</strong>
+                        <br>
+                        <a href="{{ url_for('admin.user_detail', user_id=order.customer.id) }}" class="small">View Profile</a>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Email</small>
+                        <strong>{{ order.customer.email }}</strong>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Phone</small>
+                        <strong>{{ order.customer.phone or 'N/A' }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Progress -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Order Progress</h5>
+            </div>
+            <div class="card-body p-4">
+                {% set steps = ['paid', 'accepted', 'printing', 'ready'] %}
+                {% if order.delivery_required %}
+                    {% set steps = steps + ['out_for_delivery', 'delivered'] %}
+                {% endif %}
+                {% set current_step = steps.index(order.status.value) if order.status.value in steps else -1 %}
+                
+                <div class="d-flex justify-content-between position-relative">
+                    <!-- Progress Line -->
+                    <div class="position-absolute" style="top: 15px; left: 20px; right: 20px; height: 3px; background: #e9ecef; z-index: 0;">
+                        <div class="bg-success" style="height: 100%; width: {{ ((current_step + 1) / steps|length * 100) if current_step >= 0 else 0 }}%;"></div>
+                    </div>
+                    
+                    {% for step in steps %}
+                    <div class="text-center position-relative" style="z-index: 1;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2
+                            {% if loop.index0 <= current_step %}bg-success text-white{% else %}bg-light text-muted{% endif %}"
+                            style="width: 35px; height: 35px;">
+                            {% if loop.index0 < current_step %}
+                            <i class="bi bi-check"></i>
+                            {% elif loop.index0 == current_step %}
+                            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i>
+                            {% else %}
+                            <span class="small">{{ loop.index }}</span>
+                            {% endif %}
+                        </div>
+                        <small class="{% if loop.index0 <= current_step %}text-success fw-bold{% else %}text-muted{% endif %}">
+                            {{ step|replace('_', ' ')|title }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Files -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-files me-2"></i>Files ({{ order.files|list|length }})</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>File Name</th>
+                                <th>Pages</th>
+                                <th>Copies</th>
+                                <th>Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in order.files|list %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-{{ 'pdf' if file.file_type == 'pdf' else 'word' if file.file_type in ['doc', 'docx'] else 'image' if file.file_type in ['jpg', 'jpeg', 'png'] else 'text' }} me-2 text-primary"></i>
+                                    <span class="text-truncate d-inline-block" style="max-width: 200px;">{{ file.original_filename }}</span>
+                                </td>
+                                <td>{{ file.pages_to_print or file.total_pages or 'All' }}</td>
+                                <td>{{ file.copies or 1 }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ file.file_type|upper }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Print Settings -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Print Settings</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Print Type</small>
+                        <strong>{{ order.print_type.value|replace('_', ' ')|title if order.print_type else 'Single Sided' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Color</small>
+                        <strong>{{ 'Color' if order.color_printing else 'Black & White' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Binding</small>
+                        <strong>{{ 'Spiral Binding' if order.spiral_binding else 'No Binding' }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Delivery Details -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Delivery Details</h5>
+            </div>
+            <div class="card-body">
+                {% if order.delivery_required %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Delivery Address</small>
+                        <strong>{{ order.customer.full_name }}</strong><br>
+                        {{ order.delivery_address or order.customer.address or 'N/A' }}<br>
+                        {{ order.delivery_city or order.customer.city or '' }}{% if order.delivery_pincode or order.customer.pincode %}, {{ order.delivery_pincode or order.customer.pincode }}{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Delivery Type</small>
+                        <span class="badge bg-{{ 'primary' if order.delivery_type.value == 'standard' else 'warning text-dark' if order.delivery_type.value == 'express' else 'danger' if order.delivery_type.value == 'rush' else 'info' }} mb-2">
+                            {{ order.delivery_type.value|title }}
+                        </span>
+                    </div>
+                </div>
+                {% if order.delivery_partner %}
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Delivery Partner</small>
+                        <strong>{{ order.delivery_partner.user.full_name }}</strong>
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Partner Phone</small>
+                        <strong>{{ order.delivery_partner.user.phone or 'N/A' }}</strong>
+                    </div>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-shop me-2"></i>
+                    <strong>Store Pickup</strong> - Customer will pick up from the shop.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Shop Details -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Assigned Shop</h5>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reassignModal">
+                    <i class="bi bi-arrow-repeat me-1"></i>Reassign
+                </button>
+            </div>
+            <div class="card-body">
+                {% if order.shop %}
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                         style="width: 50px; height: 50px;">
+                        <i class="bi bi-printer"></i>
+                    </div>
+                    <div>
+                        <strong>{{ order.shop.shop_name }}</strong><br>
+                        <small class="text-muted">{{ order.shop.address }}, {{ order.shop.city }}</small><br>
+                        <small class="text-muted">Owner: {{ order.shop.owner.full_name }}</small>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-warning mb-0">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    No shop assigned yet. Please assign a shop to process this order.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Payments -->
+        {% if payments %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-credit-card me-2"></i>Payment History</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in payments %}
+                            <tr>
+                                <td><code>{{ payment.transaction_id or payment.id }}</code></td>
+                                <td>₹{{ "%.2f"|format(payment.amount) }}</td>
+                                <td>{{ payment.payment_method.value|title if payment.payment_method else 'N/A' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if payment.status.value == 'completed' else 'warning' if payment.status.value == 'pending' else 'danger' }}">
+                                        {{ payment.status.value|title }}
+                                    </span>
+                                </td>
+                                <td>{{ payment.created_at.strftime('%d %b %Y %I:%M %p') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Ratings -->
+        {% if ratings %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-star me-2"></i>Ratings & Reviews</h5>
+            </div>
+            <div class="card-body">
+                {% for rating in ratings %}
+                <div class="d-flex mb-3">
+                    <div class="me-3">
+                        <div class="bg-warning text-white rounded-circle d-flex align-items-center justify-content-center"
+                             style="width: 40px; height: 40px;">
+                            {{ rating.rating }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="mb-1">
+                            {% for i in range(5) %}
+                            <i class="bi bi-star{% if i < rating.rating %}-fill text-warning{% endif %}"></i>
+                            {% endfor %}
+                        </div>
+                        <p class="mb-1">{{ rating.review or 'No review provided' }}</p>
+                        <small class="text-muted">{{ rating.created_at.strftime('%d %b %Y') }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Customer Remarks -->
+        {% if order.customer_remarks %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-chat-text me-2"></i>Customer Notes</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ order.customer_remarks }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Order Summary -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-primary text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Print Cost</span>
+                    <span>₹{{ "%.2f"|format(order.printing_cost or 0) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Binding</span>
+                    <span>₹{{ "%.2f"|format(order.binding_cost or 0) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Delivery</span>
+                    <span>₹{{ "%.2f"|format(order.delivery_cost or 0) }}</span>
+                </div>
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between">
+                    <strong>Total</strong>
+                    <strong class="text-primary fs-5">₹{{ "%.2f"|format(order.total_amount or 0) }}</strong>
+                </div>
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between mb-2 text-success">
+                    <span>Shop Earnings</span>
+                    <span>₹{{ "%.2f"|format(order.shop_earnings or 0) }}</span>
+                </div>
+                <div class="d-flex justify-content-between text-info">
+                    <span>Platform Fee</span>
+                    <span>₹{{ "%.2f"|format(order.platform_fee or 0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Actions -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-lightning me-2"></i>Admin Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if order.status.value not in ['delivered', 'completed', 'cancelled'] %}
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#statusModal">
+                        <i class="bi bi-pencil me-2"></i>Update Status
+                    </button>
+                    {% endif %}
+                    
+                    {% if order.status.value not in ['delivered', 'completed', 'cancelled'] %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                        <i class="bi bi-x-circle me-2"></i>Cancel Order
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Timeline -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-clock me-2"></i>Timeline</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-3">
+                        <small class="text-muted">Order Created</small>
+                        <p class="mb-0">{{ order.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                    </li>
+                    {% if order.paid_at %}
+                    <li class="mb-3">
+                        <small class="text-muted">Payment Received</small>
+                        <p class="mb-0">{{ order.paid_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                    </li>
+                    {% endif %}
+                    {% if order.accepted_at %}
+                    <li class="mb-3">
+                        <small class="text-muted">Accepted by Shop</small>
+                        <p class="mb-0">{{ order.accepted_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                    </li>
+                    {% endif %}
+                    {% if order.printed_at %}
+                    <li class="mb-3">
+                        <small class="text-muted">Printing Completed</small>
+                        <p class="mb-0">{{ order.printed_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                    </li>
+                    {% endif %}
+                    {% if order.delivered_at %}
+                    <li class="mb-3">
+                        <small class="text-muted">Delivered</small>
+                        <p class="mb-0">{{ order.delivered_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reassign Shop Modal -->
+<div class="modal fade" id="reassignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reassign Shop</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.reassign_shop', order_id=order.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="shop_id" class="form-label">Select Shop</label>
+                        <select class="form-select" name="shop_id" id="shop_id" required>
+                            <option value="">Choose a shop...</option>
+                            <!-- Shops would be populated here -->
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Reassign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Order Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.admin_update_order_status', order_id=order.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="status" class="form-label">New Status</label>
+                        <select class="form-select" name="status" id="status" required>
+                            <option value="paid" {{ 'selected' if order.status.value == 'paid' }}>Paid</option>
+                            <option value="accepted" {{ 'selected' if order.status.value == 'accepted' }}>Accepted</option>
+                            <option value="printing" {{ 'selected' if order.status.value == 'printing' }}>Printing</option>
+                            <option value="ready" {{ 'selected' if order.status.value == 'ready' }}>Ready</option>
+                            <option value="out_for_delivery" {{ 'selected' if order.status.value == 'out_for_delivery' }}>Out for Delivery</option>
+                            <option value="delivered" {{ 'selected' if order.status.value == 'delivered' }}>Delivered</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancel Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('admin.admin_cancel_order', order_id=order.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this order?</p>
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Cancellation Reason</label>
+                        <textarea class="form-control" name="reason" id="reason" rows="3" required></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="refund" id="refund" checked>
+                        <label class="form-check-label" for="refund">
+                            Process refund to customer wallet
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Order</button>
+                    <button type="submit" class="btn btn-danger">Cancel Order</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

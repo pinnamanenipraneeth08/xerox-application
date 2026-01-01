@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery #{{ order.order_number }} - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('delivery.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('delivery.active_deliveries') }}">Active Deliveries</a></li>
+                <li class="breadcrumb-item active">{{ order.order_number }}</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">
+            <i class="bi bi-truck me-2"></i>Delivery #{{ order.order_number }}
+        </h2>
+        <p class="text-muted">
+            Assigned {{ order.updated_at.strftime('%d %b %Y, %H:%M') }}
+        </p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <span class="badge fs-6
+            {% if order.status.value == 'ready' %}bg-warning text-dark
+            {% elif order.status.value == 'picked_up' %}bg-info
+            {% elif order.status.value == 'on_the_way' %}bg-primary
+            {% elif order.status.value == 'delivered' %}bg-success
+            {% else %}bg-secondary{% endif %}">
+            {% if order.status.value == 'ready' %}Ready for Pickup
+            {% elif order.status.value == 'picked_up' %}Picked Up
+            {% elif order.status.value == 'on_the_way' %}On The Way
+            {% elif order.status.value == 'delivered' %}Delivered
+            {% else %}{{ order.status.value|title }}{% endif %}
+        </span>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Main Content -->
+    <div class="col-lg-8">
+        <!-- Action Card -->
+        <div class="card border-0 shadow-sm mb-4 border-top border-primary border-3">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-lightning-charge text-primary me-2"></i>Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if order.status.value == 'ready' %}
+                    <form action="{{ url_for('delivery.mark_picked_up', order_id=order.id) }}" method="POST" class="flex-grow-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-box-seam me-2"></i>Mark as Picked Up
+                        </button>
+                    </form>
+                    <p class="w-100 text-muted small mb-0 mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Tap when you have collected the order from the shop.
+                    </p>
+                    {% elif order.status.value == 'picked_up' %}
+                    <form action="{{ url_for('delivery.mark_on_the_way', order_id=order.id) }}" method="POST" class="flex-grow-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-info btn-lg w-100">
+                            <i class="bi bi-truck me-2"></i>Start Delivery (On The Way)
+                        </button>
+                    </form>
+                    <p class="w-100 text-muted small mb-0 mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Tap when you are leaving the shop to deliver.
+                    </p>
+                    {% elif order.status.value == 'on_the_way' %}
+                    <button type="button" class="btn btn-success btn-lg flex-grow-1" data-bs-toggle="modal" 
+                            data-bs-target="#otpModal">
+                        <i class="bi bi-check-circle me-2"></i>Complete Delivery
+                    </button>
+                    <p class="w-100 text-muted small mb-0 mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Ask customer for OTP to complete delivery.
+                    </p>
+                    {% elif order.status.value == 'delivered' %}
+                    <div class="alert alert-success w-100 mb-0">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <strong>Delivery Completed!</strong>
+                        <br>
+                        Delivered at {{ order.delivered_at.strftime('%d %b %Y, %H:%M') if order.delivered_at else 'N/A' }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Pickup Location -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-shop text-success me-2"></i>Pickup From (Shop)</h5>
+            </div>
+            <div class="card-body">
+                <h5 class="mb-2">{{ order.shop.shop_name if order.shop else 'N/A' }}</h5>
+                {% if order.shop %}
+                <p class="text-muted mb-2">
+                    <i class="bi bi-geo-alt me-1"></i>
+                    {{ order.shop.address }}<br>
+                    {{ order.shop.city }}, {{ order.shop.state }} - {{ order.shop.pincode }}
+                </p>
+                {% if order.shop.phone %}
+                <a href="tel:{{ order.shop.phone }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-telephone me-1"></i>Call Shop
+                </a>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Delivery Location -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-geo-alt text-danger me-2"></i>Deliver To (Customer)</h5>
+            </div>
+            <div class="card-body">
+                <h5 class="mb-2">{{ order.delivery_name or order.customer.full_name }}</h5>
+                <p class="text-muted mb-2">
+                    <i class="bi bi-pin-map me-1"></i>
+                    {{ order.delivery_address or order.customer.address or 'No address provided' }}<br>
+                    {{ order.delivery_city or order.customer.city }}, 
+                    {{ order.delivery_state or order.customer.state }} - 
+                    {{ order.delivery_pincode or order.customer.pincode }}
+                </p>
+                <div class="d-flex gap-2">
+                    <a href="tel:{{ order.delivery_phone or order.customer.phone }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-telephone me-1"></i>Call Customer
+                    </a>
+                    {% if order.delivery_address or order.customer.address %}
+                    <a href="https://maps.google.com/?q={{ (order.delivery_address or order.customer.address)|urlencode }}" 
+                       target="_blank" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-map me-1"></i>Open in Maps
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Details -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Order Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <small class="text-muted">Delivery Type</small>
+                        <p class="mb-0">
+                            <span class="badge bg-{{ 'danger' if order.delivery_type.value == 'rush' else 'warning text-dark' if order.delivery_type.value == 'express' else 'primary' }}">
+                                {{ order.delivery_type.value|title }}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted">Files</small>
+                        <p class="mb-0">{{ order.files|list|length }} file(s)</p>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted">Print Type</small>
+                        <p class="mb-0">{{ order.print_type.value|replace('_', ' ')|title if order.print_type else 'N/A' }}</p>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <small class="text-muted">Payment</small>
+                        <p class="mb-0">
+                            {% if order.is_cod %}
+                            <span class="badge bg-warning text-dark">Cash on Delivery</span>
+                            {% else %}
+                            <span class="badge bg-success">Prepaid</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                {% if order.customer_remarks %}
+                <div class="mt-2">
+                    <small class="text-muted">Customer Notes</small>
+                    <p class="mb-0 bg-light p-2 rounded">{{ order.customer_remarks }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Earnings Card -->
+        <div class="card border-0 shadow-sm mb-4 bg-success bg-gradient text-white">
+            <div class="card-body text-center py-4">
+                <i class="bi bi-currency-rupee fs-1 opacity-75"></i>
+                <h2 class="mb-1">₹{{ "%.2f"|format(order.delivery_earnings or order.delivery_cost * 0.8) }}</h2>
+                <p class="mb-0 opacity-75">Your Earnings</p>
+            </div>
+        </div>
+
+        <!-- OTP Card (only for on_the_way status) -->
+        {% if order.status.value == 'on_the_way' and order.delivery_otp %}
+        <div class="card border-0 shadow-sm mb-4 border-warning border-2">
+            <div class="card-header bg-warning text-dark py-3">
+                <h6 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Delivery OTP</h6>
+            </div>
+            <div class="card-body text-center">
+                <p class="text-muted small mb-2">Ask customer for this OTP to complete delivery</p>
+                <h2 class="text-primary mb-0 letter-spacing-3">{{ order.delivery_otp }}</h2>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- COD Collection (if applicable) -->
+        {% if order.is_cod and not order.cod_collected %}
+        <div class="card border-0 shadow-sm mb-4 border-danger border-2">
+            <div class="card-header bg-danger text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-cash me-2"></i>Collect Cash</h6>
+            </div>
+            <div class="card-body text-center">
+                <p class="text-muted small mb-2">Collect this amount from customer</p>
+                <h2 class="text-danger mb-0">₹{{ "%.2f"|format(order.total_amount) }}</h2>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Timeline -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Timeline</h6>
+            </div>
+            <div class="card-body">
+                <div class="timeline-simple">
+                    <div class="timeline-item {{ 'active' if order.created_at else '' }}">
+                        <div class="d-flex justify-content-between">
+                            <span>Order Created</span>
+                            <small class="text-muted">{{ order.created_at.strftime('%H:%M') }}</small>
+                        </div>
+                    </div>
+                    <div class="timeline-item {{ 'active' if order.paid_at else '' }}">
+                        <div class="d-flex justify-content-between">
+                            <span>Payment Received</span>
+                            <small class="text-muted">{{ order.paid_at.strftime('%H:%M') if order.paid_at else '-' }}</small>
+                        </div>
+                    </div>
+                    <div class="timeline-item {{ 'active' if order.printed_at else '' }}">
+                        <div class="d-flex justify-content-between">
+                            <span>Printed (Ready)</span>
+                            <small class="text-muted">{{ order.printed_at.strftime('%H:%M') if order.printed_at else '-' }}</small>
+                        </div>
+                    </div>
+                    <div class="timeline-item {{ 'active' if order.picked_up_at else '' }}">
+                        <div class="d-flex justify-content-between">
+                            <span>Picked Up</span>
+                            <small class="text-muted">{{ order.picked_up_at.strftime('%H:%M') if order.picked_up_at else '-' }}</small>
+                        </div>
+                    </div>
+                    <div class="timeline-item {{ 'active' if order.delivered_at else '' }}">
+                        <div class="d-flex justify-content-between">
+                            <span>Delivered</span>
+                            <small class="text-muted">{{ order.delivered_at.strftime('%H:%M') if order.delivered_at else '-' }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('delivery.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-house me-2"></i>Back to Dashboard
+                    </a>
+                    <a href="{{ url_for('delivery.active_deliveries') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-list-check me-2"></i>All Active Deliveries
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- OTP Verification Modal -->
+<div class="modal fade" id="otpModal" tabindex="-1" aria-labelledby="otpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="otpModalLabel">
+                    <i class="bi bi-shield-lock me-2"></i>Enter Customer OTP
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('delivery.complete_delivery', order_id=order.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body">
+                    <p class="text-muted">Ask the customer for the 6-digit OTP sent to them to verify delivery.</p>
+                    <div class="mb-3">
+                        <label for="otp" class="form-label">OTP Code</label>
+                        <input type="text" class="form-control form-control-lg text-center" id="otp" name="otp" 
+                               maxlength="6" pattern="[0-9]{6}" placeholder="000000" required 
+                               style="letter-spacing: 0.5em; font-size: 1.5rem;">
+                    </div>
+                    {% if order.is_cod %}
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-cash me-2"></i>
+                        <strong>COD Order:</strong> Make sure you have collected <strong>₹{{ "%.2f"|format(order.total_amount) }}</strong> from the customer.
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i>Verify & Complete Delivery
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.letter-spacing-3 {
+    letter-spacing: 0.3em;
+}
+
+.timeline-simple .timeline-item {
+    padding: 0.75rem 0;
+    border-left: 2px solid #dee2e6;
+    padding-left: 1rem;
+    margin-left: 0.5rem;
+    position: relative;
+}
+
+.timeline-simple .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 1rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #dee2e6;
+}
+
+.timeline-simple .timeline-item.active::before {
+    background: #198754;
+}
+
+.timeline-simple .timeline-item.active {
+    border-left-color: #198754;
+}
+</style>
+{% endblock %}

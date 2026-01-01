@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+
+{% block title %}Configure Print - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.upload') }}">Upload</a></li>
+                <li class="breadcrumb-item active">Configure</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">Configure Print Options</h2>
+        <p class="text-muted">Step 2 of 4: Set printing preferences for each file</p>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-success"><i class="bi bi-check"></i> Upload</span>
+            <span class="badge bg-primary">2. Configure</span>
+            <span class="badge bg-secondary">3. Delivery</span>
+            <span class="badge bg-secondary">4. Payment</span>
+        </div>
+        <div class="progress" style="height: 5px;">
+            <div class="progress-bar" role="progressbar" style="width: 50%;" aria-valuenow="50"></div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('customer.configure_print') }}" id="configForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            {% for file in files %}
+            <div class="card border-0 shadow-sm mb-4 file-config" data-file-id="{{ loop.index0 }}">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-file-earmark-{{ 'pdf text-danger' if file.extension == 'pdf' else 'word text-primary' if file.extension in ['doc', 'docx'] else 'text text-secondary' }} me-2"></i>
+                            <strong>{{ file.original_name }}</strong>
+                        </div>
+                        <span class="badge bg-secondary">{{ file.page_count }} pages</span>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <!-- Page Selection -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-file-earmark-text me-1"></i>Pages to Print
+                            </label>
+                            <select class="form-select page-selection" name="page_selection_{{ loop.index0 }}" 
+                                    data-file-id="{{ loop.index0 }}" data-total-pages="{{ file.page_count }}">
+                                <option value="all">All Pages ({{ file.page_count }})</option>
+                                <option value="custom">Custom Range</option>
+                            </select>
+                            <div class="custom-pages mt-2" id="customPages_{{ loop.index0 }}" style="display: none;">
+                                <input type="text" class="form-control" name="custom_pages_{{ loop.index0 }}"
+                                       placeholder="e.g., 1-5, 8, 11-15">
+                                <small class="text-muted">Enter page numbers or ranges</small>
+                            </div>
+                        </div>
+                        
+                        <!-- Copies -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-files me-1"></i>Number of Copies
+                            </label>
+                            <div class="input-group">
+                                <button type="button" class="btn btn-outline-secondary" 
+                                        onclick="adjustCopies('{{ loop.index0 }}', -1)">-</button>
+                                <input type="number" class="form-control text-center copies-input" 
+                                       name="copies_{{ loop.index0 }}" value="1" min="1" max="100" 
+                                       id="copies_{{ loop.index0 }}">
+                                <button type="button" class="btn btn-outline-secondary" 
+                                        onclick="adjustCopies('{{ loop.index0 }}', 1)">+</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Print Type -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-palette me-1"></i>Print Type
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check print-type" name="print_type_{{ loop.index0 }}" 
+                                       id="bw_{{ loop.index0 }}" value="bw" checked data-file-id="{{ loop.index0 }}">
+                                <label class="btn btn-outline-secondary" for="bw_{{ loop.index0 }}">
+                                    <i class="bi bi-circle-half me-1"></i>B&W
+                                </label>
+                                
+                                <input type="radio" class="btn-check print-type" name="print_type_{{ loop.index0 }}" 
+                                       id="color_{{ loop.index0 }}" value="color" data-file-id="{{ loop.index0 }}">
+                                <label class="btn btn-outline-secondary" for="color_{{ loop.index0 }}">
+                                    <i class="bi bi-palette me-1"></i>Color
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Sided -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                <i class="bi bi-file-earmark-break me-1"></i>Print Side
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check sided-option" name="sided_{{ loop.index0 }}" 
+                                       id="single_{{ loop.index0 }}" value="single" checked data-file-id="{{ loop.index0 }}">
+                                <label class="btn btn-outline-secondary" for="single_{{ loop.index0 }}">
+                                    Single Side
+                                </label>
+                                
+                                <input type="radio" class="btn-check sided-option" name="sided_{{ loop.index0 }}" 
+                                       id="double_{{ loop.index0 }}" value="double" data-file-id="{{ loop.index0 }}">
+                                <label class="btn btn-outline-secondary" for="double_{{ loop.index0 }}">
+                                    Double Side <small class="text-success">(-20%)</small>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- Binding -->
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input binding-option" type="checkbox" 
+                                       name="binding_{{ loop.index0 }}" id="binding_{{ loop.index0 }}"
+                                       data-file-id="{{ loop.index0 }}">
+                                <label class="form-check-label" for="binding_{{ loop.index0 }}">
+                                    <i class="bi bi-book me-1"></i>
+                                    Add Spiral Binding (+₹25)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- File Cost Preview -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="d-flex justify-content-between">
+                            <span>Estimated Cost:</span>
+                            <strong class="file-cost" id="cost_{{ loop.index0 }}">₹{{ "%.2f"|format(file.page_count * 1.0) }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('customer.upload') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Back
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    Continue to Delivery <i class="bi bi-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Order Summary -->
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">{{ files|length }} file(s) selected</p>
+                    
+                    <ul class="list-unstyled" id="summaryList">
+                        {% for file in files %}
+                        <li class="d-flex justify-content-between mb-2 pb-2 border-bottom">
+                            <span class="text-truncate" style="max-width: 150px;">
+                                {{ file.original_name }}
+                            </span>
+                            <span class="summary-cost" data-file-id="{{ loop.index0 }}">
+                                ₹{{ "%.2f"|format(file.page_count * 1.0) }}
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Print Cost</span>
+                        <strong id="totalPrintCost">₹0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Binding</span>
+                        <span id="totalBindingCost">₹0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted small">
+                        <span>+ Delivery (next step)</span>
+                        <span>TBD</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between">
+                        <strong>Subtotal</strong>
+                        <strong class="text-primary fs-5" id="grandTotal">₹0.00</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+// Price configuration
+const prices = {
+    pdf: { bw: 1.0, color: 3.0 },
+    doc: { bw: 1.5, color: 4.5 },
+    docx: { bw: 1.5, color: 4.5 },
+    txt: { bw: 1.0, color: 3.0 },
+    rtf: { bw: 1.5, color: 4.5 },
+    odt: { bw: 1.5, color: 4.5 }
+};
+const bindingCost = 25;
+const doubleSidedDiscount = 0.2;
+
+// Page selection toggle
+document.querySelectorAll('.page-selection').forEach(select => {
+    select.addEventListener('change', function() {
+        const fileId = this.dataset.fileId;
+        const customDiv = document.getElementById('customPages_' + fileId);
+        customDiv.style.display = this.value === 'custom' ? 'block' : 'none';
+        calculateFileCost(fileId);
+    });
+});
+
+// Copies adjustment
+function adjustCopies(fileId, delta) {
+    const input = document.getElementById('copies_' + fileId);
+    let value = parseInt(input.value) + delta;
+    if (value < 1) value = 1;
+    if (value > 100) value = 100;
+    input.value = value;
+    calculateFileCost(fileId);
+}
+
+// Cost calculation triggers
+document.querySelectorAll('.copies-input').forEach(input => {
+    input.addEventListener('change', function() {
+        calculateFileCost(this.name.split('_')[1]);
+    });
+});
+
+document.querySelectorAll('.print-type').forEach(input => {
+    input.addEventListener('change', function() {
+        calculateFileCost(this.dataset.fileId);
+    });
+});
+
+document.querySelectorAll('.sided-option').forEach(input => {
+    input.addEventListener('change', function() {
+        calculateFileCost(this.dataset.fileId);
+    });
+});
+
+document.querySelectorAll('.binding-option').forEach(input => {
+    input.addEventListener('change', function() {
+        calculateFileCost(this.dataset.fileId);
+    });
+});
+
+// Calculate individual file cost
+function calculateFileCost(fileId) {
+    const card = document.querySelector(`[data-file-id="${fileId}"]`);
+    const pageSelect = card.querySelector('.page-selection');
+    const totalPages = parseInt(pageSelect.dataset.totalPages);
+    const copies = parseInt(document.getElementById('copies_' + fileId).value);
+    const printType = card.querySelector('.print-type:checked').value;
+    const sided = card.querySelector('.sided-option:checked').value;
+    const binding = document.getElementById('binding_' + fileId).checked;
+    
+    // Get file type from filename
+    const filename = card.querySelector('.card-header strong').textContent;
+    const fileType = filename.split('.').pop().toLowerCase();
+    
+    // Calculate pages
+    let pages = totalPages;
+    if (pageSelect.value === 'custom') {
+        const customInput = card.querySelector(`[name="custom_pages_${fileId}"]`).value;
+        pages = calculateCustomPages(customInput, totalPages);
+    }
+    
+    // Base price per page
+    let pricePerPage = prices[fileType] ? prices[fileType][printType === 'bw' ? 'bw' : 'color'] : 1.0;
+    
+    // Calculate cost
+    let cost = pages * copies * pricePerPage;
+    
+    // Apply double-sided discount
+    if (sided === 'double') {
+        cost = cost * (1 - doubleSidedDiscount);
+    }
+    
+    // Add binding
+    if (binding) {
+        cost += bindingCost * copies;
+    }
+    
+    // Update display
+    document.getElementById('cost_' + fileId).textContent = '₹' + cost.toFixed(2);
+    document.querySelector(`.summary-cost[data-file-id="${fileId}"]`).textContent = '₹' + cost.toFixed(2);
+    
+    updateTotals();
+}
+
+function calculateCustomPages(input, totalPages) {
+    if (!input.trim()) return totalPages;
+    
+    let count = 0;
+    const ranges = input.split(',');
+    
+    for (let range of ranges) {
+        range = range.trim();
+        if (range.includes('-')) {
+            const [start, end] = range.split('-').map(n => parseInt(n.trim()));
+            if (!isNaN(start) && !isNaN(end)) {
+                count += Math.min(end, totalPages) - Math.max(start, 1) + 1;
+            }
+        } else {
+            const page = parseInt(range);
+            if (!isNaN(page) && page >= 1 && page <= totalPages) {
+                count++;
+            }
+        }
+    }
+    
+    return count || totalPages;
+}
+
+function updateTotals() {
+    let printCost = 0;
+    let bindingTotal = 0;
+    
+    document.querySelectorAll('.file-cost').forEach(el => {
+        const cost = parseFloat(el.textContent.replace('₹', ''));
+        printCost += cost;
+    });
+    
+    document.querySelectorAll('.binding-option:checked').forEach(el => {
+        const copies = parseInt(document.getElementById('copies_' + el.dataset.fileId).value);
+        bindingTotal += bindingCost * copies;
+    });
+    
+    const actualPrintCost = printCost - bindingTotal;
+    
+    document.getElementById('totalPrintCost').textContent = '₹' + actualPrintCost.toFixed(2);
+    document.getElementById('totalBindingCost').textContent = '₹' + bindingTotal.toFixed(2);
+    document.getElementById('grandTotal').textContent = '₹' + printCost.toFixed(2);
+}
+
+// Initial calculation
+document.querySelectorAll('.file-config').forEach(card => {
+    calculateFileCost(card.dataset.fileId);
+});
+</script>
+{% endblock %}

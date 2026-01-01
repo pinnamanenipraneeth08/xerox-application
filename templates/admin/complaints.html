@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Complaints - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">Complaint Management</h2>
+        <p class="text-muted mb-0">Handle customer complaints and disputes</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    {% for status in ComplaintStatus %}
+                    <option value="{{ status.value }}" {{ 'selected' if request.args.get('status') == status.value }}>
+                        {{ status.value|replace('_', ' ')|title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Priority</label>
+                <select name="priority" class="form-select">
+                    <option value="">All Priorities</option>
+                    <option value="low" {{ 'selected' if request.args.get('priority') == 'low' }}>Low</option>
+                    <option value="medium" {{ 'selected' if request.args.get('priority') == 'medium' }}>Medium</option>
+                    <option value="high" {{ 'selected' if request.args.get('priority') == 'high' }}>High</option>
+                    <option value="urgent" {{ 'selected' if request.args.get('priority') == 'urgent' }}>Urgent</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search me-1"></i>Filter
+                </button>
+                <a href="{{ url_for('admin.complaints') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Complaints Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Complaint #</th>
+                        <th>Subject</th>
+                        <th>Complainant</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in complaints.items %}
+                    <tr>
+                        <td>
+                            <strong>#{{ complaint.complaint_number }}</strong>
+                        </td>
+                        <td>
+                            {{ complaint.subject|truncate(40) }}
+                        </td>
+                        <td>
+                            {% if complaint.complainant %}
+                            {{ complaint.complainant.first_name }} {{ complaint.complainant.last_name }}
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set priority_colors = {
+                                'low': 'success',
+                                'medium': 'info',
+                                'high': 'warning',
+                                'urgent': 'danger'
+                            } %}
+                            <span class="badge bg-{{ priority_colors.get(complaint.priority, 'secondary') }}">
+                                {{ complaint.priority|title if complaint.priority else 'Normal' }}
+                            </span>
+                        </td>
+                        <td>
+                            {% set status_colors = {
+                                'open': 'primary',
+                                'under_review': 'warning',
+                                'resolved': 'success',
+                                'closed': 'secondary',
+                                'escalated': 'danger'
+                            } %}
+                            <span class="badge bg-{{ status_colors.get(complaint.status.value, 'secondary') }}">
+                                {{ complaint.status.value|replace('_', ' ')|title }}
+                            </span>
+                        </td>
+                        <td>{{ complaint.created_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.complaint_detail', complaint_id=complaint.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="bi bi-chat-square-text fs-1 d-block mb-2"></i>
+                            No complaints found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if complaints.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if complaints.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.complaints', page=complaints.prev_num, **request.args) }}">Previous</a>
+        </li>
+        {% endif %}
+        
+        {% for page_num in complaints.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == complaints.page }}">
+                    <a class="page-link" href="{{ url_for('admin.complaints', page=page_num, **request.args) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if complaints.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.complaints', page=complaints.next_num, **request.args) }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

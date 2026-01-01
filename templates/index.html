@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+
+{% block title %}PrintXero - Xerox & Printing Services{% endblock %}
+
+{% block body_class %}landing-page{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section bg-primary text-white py-5">
+    <div class="container">
+        <div class="row align-items-center min-vh-75">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">
+                    Print Documents<br>
+                    <span class="text-warning">Delivered to Your Door</span>
+                </h1>
+                <p class="lead mb-4">
+                    Upload your files, configure printing options, and get them delivered. 
+                    Fast, secure, and hassle-free xerox & printing service.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-warning btn-lg px-4">
+                        <i class="bi bi-rocket-takeoff me-2"></i>Get Started
+                    </a>
+                    <a href="#how-it-works" class="btn btn-outline-light btn-lg px-4">
+                        Learn More
+                    </a>
+                </div>
+                
+                <div class="mt-5">
+                    <div class="row g-4">
+                        <div class="col-4">
+                            <div class="text-center">
+                                <h3 class="fw-bold text-warning mb-0">500+</h3>
+                                <small>Happy Customers</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center">
+                                <h3 class="fw-bold text-warning mb-0">50+</h3>
+                                <small>Partner Shops</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center">
+                                <h3 class="fw-bold text-warning mb-0">2hr</h3>
+                                <small>Rush Delivery</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="text-center">
+                    <i class="bi bi-printer display-1" style="font-size: 15rem; opacity: 0.2;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Why Choose PrintXero?</h2>
+            <p class="text-muted">Experience the future of document printing</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-cloud-upload text-primary fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Easy Upload</h5>
+                        <p class="card-text text-muted">
+                            Upload PDF, DOC, DOCX and more. Up to 7 files per order with automatic page detection.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-sliders text-success fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Full Control</h5>
+                        <p class="card-text text-muted">
+                            Choose pages, single/double-sided, color options, and spiral binding. Just like a real printer.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-truck text-warning fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Fast Delivery</h5>
+                        <p class="card-text text-muted">
+                            Standard, Express (24hr), or Rush (2hr) delivery options. OTP-verified secure handover.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-info bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-shield-check text-info fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Secure & Private</h5>
+                        <p class="card-text text-muted">
+                            Files are virus-scanned and securely handled. Your documents are safe with us.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-danger bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-wallet2 text-danger fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Easy Payment</h5>
+                        <p class="card-text text-muted">
+                            Pay via wallet or UPI. Transparent pricing with no hidden charges.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center p-4">
+                        <div class="bg-secondary bg-opacity-10 rounded-circle d-inline-flex p-3 mb-3">
+                            <i class="bi bi-star text-secondary fs-1"></i>
+                        </div>
+                        <h5 class="card-title">Rate & Review</h5>
+                        <p class="card-text text-muted">
+                            Rate shops and delivery partners. Mutual accountability for best service.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">How It Works</h2>
+            <p class="text-muted">Simple steps to get your documents printed and delivered</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="text-white fw-bold fs-4">1</span>
+                    </div>
+                    <h5>Upload Files</h5>
+                    <p class="text-muted small">Upload up to 7 documents (PDF, DOC, DOCX)</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="text-center">
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="text-white fw-bold fs-4">2</span>
+                    </div>
+                    <h5>Configure</h5>
+                    <p class="text-muted small">Select pages, print options, and binding preferences</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="text-center">
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="text-white fw-bold fs-4">3</span>
+                    </div>
+                    <h5>Pay & Confirm</h5>
+                    <p class="text-muted small">Choose delivery option and complete payment</p>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="text-center">
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                        <span class="text-white fw-bold fs-4">4</span>
+                    </div>
+                    <h5>Receive</h5>
+                    <p class="text-muted small">Get delivery at your doorstep with OTP verification</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Pricing Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Transparent Pricing</h2>
+            <p class="text-muted">No hidden charges, pay only for what you print</p>
+        </div>
+        
+        <div class="row justify-content-center g-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white text-center py-3">
+                        <h5 class="mb-0">Printing Costs</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>PDF (B&W)</span>
+                                <strong>₹1.00/page</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>DOC/DOCX (B&W)</span>
+                                <strong>₹1.50/page</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>Color Printing</span>
+                                <strong>3x multiplier</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>Double-sided</span>
+                                <strong>20% discount</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2">
+                                <span>Spiral Binding</span>
+                                <strong>₹25.00</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm border-primary">
+                    <div class="card-header bg-primary text-white text-center py-3">
+                        <h5 class="mb-0">Delivery Costs</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>
+                                    <strong>Standard</strong><br>
+                                    <small class="text-muted">1-2 business days</small>
+                                </span>
+                                <strong class="align-self-center">₹30.00</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2 border-bottom">
+                                <span>
+                                    <strong>Express</strong><br>
+                                    <small class="text-muted">Within 24 hours</small>
+                                </span>
+                                <strong class="align-self-center">₹60.00</strong>
+                            </li>
+                            <li class="d-flex justify-content-between py-2">
+                                <span>
+                                    <strong>Rush</strong><br>
+                                    <small class="text-muted">Within 2 hours</small>
+                                </span>
+                                <strong class="align-self-center">₹100.00</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="fw-bold mb-3">Ready to Get Started?</h2>
+        <p class="lead mb-4">Join thousands of satisfied customers who trust PrintXero for their printing needs.</p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-warning btn-lg px-5">
+                <i class="bi bi-person-plus me-2"></i>Create Account
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-5">
+                Login
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Partner Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-6 mb-4 mb-md-0">
+                <h2 class="fw-bold">Partner With Us</h2>
+                <p class="text-muted mb-4">
+                    Are you a shop owner or looking to earn as a delivery partner? 
+                    Join our platform and grow your business!
+                </p>
+                
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-shop text-primary fs-4 me-3"></i>
+                            <div>
+                                <h6 class="mb-1">Shop Owners</h6>
+                                <small class="text-muted">Receive orders, print, and earn</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-bicycle text-primary fs-4 me-3"></i>
+                            <div>
+                                <h6 class="mb-1">Delivery Partners</h6>
+                                <small class="text-muted">Flexible hours, good earnings</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary mt-4">
+                    <i class="bi bi-arrow-right me-2"></i>Register as Partner
+                </a>
+            </div>
+            <div class="col-md-6">
+                <div class="bg-light rounded p-4">
+                    <h5 class="mb-3">Partner Benefits</h5>
+                    <ul class="list-unstyled mb-0">
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Low platform commission
+                        </li>
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Instant earnings to wallet
+                        </li>
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            24/7 support
+                        </li>
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Easy onboarding process
+                        </li>
+                        <li class="d-flex align-items-center">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Rating-based visibility
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

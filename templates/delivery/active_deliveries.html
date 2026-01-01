@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Active Deliveries - Delivery Partner - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('delivery.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Active Deliveries</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1"><i class="bi bi-truck me-2"></i>Active Deliveries</h2>
+        <p class="text-muted">Manage your current delivery assignments</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{{ url_for('delivery.gigs') }}" class="btn btn-outline-primary">
+            <i class="bi bi-plus-lg me-1"></i>Find More Gigs
+        </a>
+    </div>
+</div>
+
+{% if deliveries %}
+<div class="row g-4">
+    {% for order in deliveries %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-bold fs-5">{{ order.order_number }}</span>
+                        <span class="badge bg-{{ 'info' if order.status.value == 'ready' else 'warning text-dark' if order.status.value == 'picked_up' else 'primary' }} ms-2">
+                            {{ order.status.value|replace('_', ' ')|title }}
+                        </span>
+                        <span class="badge bg-{{ 'danger' if order.delivery_type.value == 'rush' else 'warning text-dark' if order.delivery_type.value == 'express' else 'secondary' }} ms-2">
+                            {{ order.delivery_type.value|title }}
+                        </span>
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted">Earnings</small>
+                        <h5 class="text-success mb-0">₹{{ "%.2f"|format(order.delivery_earnings or order.delivery_cost * 0.8 or 25) }}</h5>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Progress Steps -->
+                    <div class="col-12 mb-4">
+                        <div class="d-flex justify-content-between position-relative">
+                            <div class="progress position-absolute w-100" style="height: 3px; top: 15px; z-index: 0;">
+                                <div class="progress-bar bg-success" style="width: {{ 33 if order.status.value == 'ready' else 66 if order.status.value == 'picked_up' else 100 }}%;"></div>
+                            </div>
+                            <div class="text-center" style="z-index: 1;">
+                                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center mx-auto" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-check"></i>
+                                </div>
+                                <small class="d-block mt-1">Ready</small>
+                            </div>
+                            <div class="text-center" style="z-index: 1;">
+                                <div class="rounded-circle {{ 'bg-success text-white' if order.status.value in ['picked_up', 'on_the_way'] else 'bg-light border' }} d-flex align-items-center justify-content-center mx-auto" style="width: 32px; height: 32px;">
+                                    {% if order.status.value in ['picked_up', 'on_the_way'] %}
+                                    <i class="bi bi-check"></i>
+                                    {% else %}
+                                    <span>2</span>
+                                    {% endif %}
+                                </div>
+                                <small class="d-block mt-1">Picked Up</small>
+                            </div>
+                            <div class="text-center" style="z-index: 1;">
+                                <div class="rounded-circle {{ 'bg-success text-white' if order.status.value == 'on_the_way' else 'bg-light border' }} d-flex align-items-center justify-content-center mx-auto" style="width: 32px; height: 32px;">
+                                    {% if order.status.value == 'on_the_way' %}
+                                    <i class="bi bi-check"></i>
+                                    {% else %}
+                                    <span>3</span>
+                                    {% endif %}
+                                </div>
+                                <small class="d-block mt-1">On The Way</small>
+                            </div>
+                            <div class="text-center" style="z-index: 1;">
+                                <div class="rounded-circle bg-light border d-flex align-items-center justify-content-center mx-auto" style="width: 32px; height: 32px;">
+                                    <span>4</span>
+                                </div>
+                                <small class="d-block mt-1">Delivered</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pickup Info -->
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">
+                                    <i class="bi bi-shop me-2"></i>Pickup Location
+                                </h6>
+                                <strong>{{ order.shop.shop_name if order.shop else 'Print Shop' }}</strong>
+                                <p class="small mb-1">{{ order.shop.address if order.shop else '' }}</p>
+                                <p class="small mb-0 text-muted">{{ order.shop.city if order.shop else '' }} - {{ order.shop.pincode if order.shop else '' }}</p>
+                                {% if order.shop and order.shop.user.phone %}
+                                <a href="tel:{{ order.shop.user.phone }}" class="btn btn-sm btn-outline-primary mt-2">
+                                    <i class="bi bi-telephone me-1"></i>Call Shop
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Delivery Info -->
+                    <div class="col-md-6 mb-3">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">
+                                    <i class="bi bi-geo-alt me-2"></i>Delivery Location
+                                </h6>
+                                <strong>{{ order.delivery_name or order.customer.full_name }}</strong>
+                                <p class="small mb-1">{{ order.delivery_address or order.customer.address }}</p>
+                                <p class="small mb-0 text-muted">{{ order.delivery_city or order.customer.city }} - {{ order.delivery_pincode or order.customer.pincode }}</p>
+                                {% if order.delivery_phone or order.customer.phone %}
+                                <a href="tel:{{ order.delivery_phone or order.customer.phone }}" class="btn btn-sm btn-outline-primary mt-2">
+                                    <i class="bi bi-telephone me-1"></i>Call Customer
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Details -->
+                <div class="row mt-2">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Files</span>
+                            <span>{{ order.files|list|length }} file(s)</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Print Type</span>
+                            <span>{{ order.print_type.value|title }}</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Payment</span>
+                            <span class="badge bg-success">Paid</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Order Total</span>
+                            <span>₹{{ "%.2f"|format(order.total_amount) }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if order.customer_remarks %}
+                <div class="alert alert-info mt-3 mb-0">
+                    <i class="bi bi-chat-left-text me-2"></i>
+                    <strong>Customer Note:</strong> {{ order.customer_remarks }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <small class="text-muted">
+                        <i class="bi bi-clock me-1"></i>
+                        Accepted {{ order.picked_up_at.strftime('%I:%M %p') if order.picked_up_at else order.updated_at.strftime('%I:%M %p') if order.updated_at else 'recently' }}
+                    </small>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('delivery.delivery_detail', order_id=order.id) }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-eye me-1"></i>View Details
+                        </a>
+                        {% if order.status.value == 'ready' %}
+                        <form action="{{ url_for('delivery.mark_picked_up', order_id=order.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-box-seam me-1"></i>Mark as Picked Up
+                            </button>
+                        </form>
+                        {% elif order.status.value == 'picked_up' %}
+                        <form action="{{ url_for('delivery.mark_on_the_way', order_id=order.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-info">
+                                <i class="bi bi-truck me-1"></i>Start Delivery
+                            </button>
+                        </form>
+                        {% elif order.status.value == 'on_the_way' %}
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" 
+                                data-bs-target="#otpModal{{ order.id }}">
+                            <i class="bi bi-check-circle me-1"></i>Complete Delivery
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- OTP Modal for this order -->
+        {% if order.status.value == 'on_the_way' %}
+        <div class="modal fade" id="otpModal{{ order.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi bi-shield-lock me-2"></i>Enter Customer OTP
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form action="{{ url_for('delivery.complete_delivery', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="modal-body">
+                            <p class="text-muted">Ask the customer for the 6-digit OTP to verify delivery.</p>
+                            <div class="mb-3">
+                                <label for="otp{{ order.id }}" class="form-label">OTP Code</label>
+                                <input type="text" class="form-control form-control-lg text-center" id="otp{{ order.id }}" 
+                                       name="otp" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required 
+                                       style="letter-spacing: 0.5em; font-size: 1.5rem;">
+                            </div>
+                            {% if order.is_cod %}
+                            <div class="alert alert-warning mb-0">
+                                <i class="bi bi-cash me-2"></i>
+                                <strong>COD:</strong> Collect <strong>₹{{ "%.2f"|format(order.total_amount) }}</strong> from customer.
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle me-2"></i>Verify & Complete
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-truck text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">No Active Deliveries</h4>
+        <p class="text-muted">You don't have any active deliveries at the moment.</p>
+        <a href="{{ url_for('delivery.gigs') }}" class="btn btn-primary">
+            <i class="bi bi-search me-2"></i>Find Gigs
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

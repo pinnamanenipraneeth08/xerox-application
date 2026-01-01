@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Orders - PrintXero Shop{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2 class="mb-1">All Orders</h2>
+        <p class="text-muted">Manage and track all your shop orders</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{{ url_for('shop.dashboard') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="GET" class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <select class="form-select" name="status">
+                    <option value="">All Status</option>
+                    <option value="pending" {{ 'selected' if request.args.get('status') == 'pending' }}>Pending</option>
+                    <option value="paid" {{ 'selected' if request.args.get('status') == 'paid' }}>Paid</option>
+                    <option value="accepted" {{ 'selected' if request.args.get('status') == 'accepted' }}>Accepted</option>
+                    <option value="printing" {{ 'selected' if request.args.get('status') == 'printing' }}>Printing</option>
+                    <option value="ready" {{ 'selected' if request.args.get('status') == 'ready' }}>Ready</option>
+                    <option value="out_for_delivery" {{ 'selected' if request.args.get('status') == 'out_for_delivery' }}>Out for Delivery</option>
+                    <option value="delivered" {{ 'selected' if request.args.get('status') == 'delivered' }}>Delivered</option>
+                    <option value="cancelled" {{ 'selected' if request.args.get('status') == 'cancelled' }}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" name="delivery_type">
+                    <option value="">All Delivery Types</option>
+                    <option value="standard" {{ 'selected' if request.args.get('delivery_type') == 'standard' }}>Standard</option>
+                    <option value="express" {{ 'selected' if request.args.get('delivery_type') == 'express' }}>Express</option>
+                    <option value="rush" {{ 'selected' if request.args.get('delivery_type') == 'rush' }}>Rush</option>
+                    <option value="pickup" {{ 'selected' if request.args.get('delivery_type') == 'pickup' }}>Pickup</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-funnel me-2"></i>Filter
+                </button>
+                <a href="{{ url_for('shop.orders') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg me-1"></i>Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders List -->
+{% if orders.items %}
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Order #</th>
+                    <th>Customer</th>
+                    <th>Files</th>
+                    <th>Delivery</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders.items %}
+                <tr>
+                    <td>
+                        <strong>#{{ order.order_number }}</strong>
+                        {% if order.is_rush %}
+                        <span class="badge bg-danger ms-1">RUSH</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div>{{ order.customer.full_name }}</div>
+                        <small class="text-muted">{{ order.customer.phone or 'No phone' }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary">{{ order.files|list|length }} file(s)</span>
+                        <br>
+                        <small class="text-muted">{{ order.total_pages or 0 }} pages</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'primary' if order.delivery_type.value == 'standard' else 'warning text-dark' if order.delivery_type.value == 'express' else 'danger' if order.delivery_type.value == 'rush' else 'info' }}">
+                            {{ order.delivery_type.value|title }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong class="text-success">₹{{ "%.2f"|format(order.shop_earnings or 0) }}</strong>
+                        <br>
+                        <small class="text-muted">Total: ₹{{ "%.2f"|format(order.total_amount) }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 
+                            'secondary' if order.status.value == 'pending' 
+                            else 'success' if order.status.value == 'paid'
+                            else 'info' if order.status.value == 'accepted'
+                            else 'warning text-dark' if order.status.value == 'printing'
+                            else 'primary' if order.status.value == 'ready'
+                            else 'info' if order.status.value == 'out_for_delivery'
+                            else 'success' if order.status.value == 'delivered' 
+                            else 'danger' }}">
+                            {{ order.status.value|replace('_', ' ')|title }}
+                        </span>
+                    </td>
+                    <td>
+                        <small>{{ order.created_at.strftime('%d %b %Y') }}</small>
+                        <br>
+                        <small class="text-muted">{{ order.created_at.strftime('%I:%M %p') }}</small>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('shop.order_detail', order_id=order.id) }}" 
+                               class="btn btn-outline-primary" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if order.status.value == 'paid' %}
+                            <button type="button" class="btn btn-outline-success" 
+                                    onclick="acceptOrder({{ order.id }})" title="Accept Order">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            {% elif order.status.value == 'accepted' %}
+                            <button type="button" class="btn btn-outline-warning" 
+                                    onclick="startPrinting({{ order.id }})" title="Start Printing">
+                                <i class="bi bi-printer"></i>
+                            </button>
+                            {% elif order.status.value == 'printing' %}
+                            <button type="button" class="btn btn-outline-success" 
+                                    onclick="markReady({{ order.id }})" title="Mark Ready">
+                                <i class="bi bi-check-circle"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if orders.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if orders.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('shop.orders', page=orders.prev_num, status=request.args.get('status', ''), delivery_type=request.args.get('delivery_type', '')) }}">
+                <i class="bi bi-chevron-left"></i> Previous
+            </a>
+        </li>
+        {% endif %}
+        
+        {% for page_num in orders.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == orders.page %}
+                <li class="page-item active">
+                    <span class="page-link">{{ page_num }}</span>
+                </li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('shop.orders', page=page_num, status=request.args.get('status', ''), delivery_type=request.args.get('delivery_type', '')) }}">{{ page_num }}</a>
+                </li>
+                {% endif %}
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if orders.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('shop.orders', page=orders.next_num, status=request.args.get('status', ''), delivery_type=request.args.get('delivery_type', '')) }}">
+                Next <i class="bi bi-chevron-right"></i>
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">No Orders Found</h4>
+        <p class="text-muted">
+            {% if request.args.get('status') or request.args.get('delivery_type') %}
+            No orders match your current filters. Try adjusting your filters.
+            {% else %}
+            You haven't received any orders yet. Make sure your shop is online!
+            {% endif %}
+        </p>
+        {% if request.args.get('status') or request.args.get('delivery_type') %}
+        <a href="{{ url_for('shop.orders') }}" class="btn btn-outline-primary">
+            <i class="bi bi-x-lg me-2"></i>Clear Filters
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<script>
+function acceptOrder(orderId) {
+    if (confirm('Accept this order?')) {
+        submitOrderAction(orderId, 'accept');
+    }
+}
+
+function startPrinting(orderId) {
+    if (confirm('Start printing this order?')) {
+        submitOrderAction(orderId, 'start-printing');
+    }
+}
+
+function markReady(orderId) {
+    if (confirm('Mark this order as ready?')) {
+        submitOrderAction(orderId, 'mark-ready');
+    }
+}
+
+function submitOrderAction(orderId, action) {
+    // Create a form and submit it (routes expect form POST and return redirects)
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `/shop/order/${orderId}/${action}`;
+    
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrf_token';
+    csrfInput.value = '{{ csrf_token() }}';
+    form.appendChild(csrfInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_number }} - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.orders') }}">Orders</a></li>
+                <li class="breadcrumb-item active">{{ order.order_number }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">Order #{{ order.order_number }}</h2>
+                <p class="text-muted mb-0">Placed on {{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}</p>
+            </div>
+            <div>
+                {% set status_colors = {
+                    'pending_payment': 'warning',
+                    'paid': 'info',
+                    'processing': 'primary',
+                    'printing': 'info',
+                    'ready': 'success',
+                    'out_for_delivery': 'primary',
+                    'delivered': 'success',
+                    'completed': 'success',
+                    'cancelled': 'danger'
+                } %}
+                <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }} fs-6">
+                    {{ order.status.value|replace('_', ' ')|title }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Order Progress -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Order Progress</h5>
+            </div>
+            <div class="card-body p-4">
+                {% set steps = ['paid', 'processing', 'printing', 'ready'] %}
+                {% if order.delivery_required %}
+                    {% set steps = steps + ['out_for_delivery', 'delivered'] %}
+                {% endif %}
+                {% set current_step = steps.index(order.status.value) if order.status.value in steps else -1 %}
+                
+                <div class="d-flex justify-content-between position-relative">
+                    <!-- Progress Line -->
+                    <div class="position-absolute" style="top: 15px; left: 20px; right: 20px; height: 3px; background: #e9ecef; z-index: 0;">
+                        <div class="bg-success" style="height: 100%; width: {{ ((current_step + 1) / steps|length * 100) if current_step >= 0 else 0 }}%;"></div>
+                    </div>
+                    
+                    {% for step in steps %}
+                    <div class="text-center position-relative" style="z-index: 1;">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2
+                            {% if loop.index0 <= current_step %}bg-success text-white{% else %}bg-light text-muted{% endif %}"
+                            style="width: 35px; height: 35px;">
+                            {% if loop.index0 < current_step %}
+                            <i class="bi bi-check"></i>
+                            {% elif loop.index0 == current_step %}
+                            <i class="bi bi-circle-fill" style="font-size: 0.5rem;"></i>
+                            {% else %}
+                            <span class="small">{{ loop.index }}</span>
+                            {% endif %}
+                        </div>
+                        <small class="{% if loop.index0 <= current_step %}text-success fw-bold{% else %}text-muted{% endif %}">
+                            {{ step|replace('_', ' ')|title }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Files -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-files me-2"></i>Files ({{ order.files|list|length }})</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>File Name</th>
+                                <th>Pages</th>
+                                <th>Copies</th>
+                                <th>Options</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in order.files|list %}
+                            <tr>
+                                <td>
+                                    <i class="bi bi-file-earmark-{{ 'pdf' if file.file_type == 'pdf' else 'word' if file.file_type in ['doc', 'docx'] else 'image' if file.file_type in ['jpg', 'jpeg', 'png'] else 'text' }} me-2 text-primary"></i>
+                                    <span class="text-truncate d-inline-block" style="max-width: 200px;">{{ file.original_filename }}</span>
+                                </td>
+                                <td>{{ file.pages_to_print or file.total_pages or 'All' }}</td>
+                                <td>{{ file.copies or 1 }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ file.file_type|upper }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Print Settings -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Print Settings</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Print Type</small>
+                        <strong>{{ order.print_type.value|replace('_', ' ')|title if order.print_type else 'Single Sided' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Color</small>
+                        <strong>{{ 'Color' if order.color_printing else 'Black & White' }}</strong>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <small class="text-muted d-block">Binding</small>
+                        <strong>{{ 'Spiral Binding' if order.spiral_binding else 'No Binding' }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Delivery Details -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Delivery Details</h5>
+            </div>
+            <div class="card-body">
+                {% if order.delivery_required %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Delivery Address</small>
+                        <strong>{{ current_user.full_name }}</strong><br>
+                        {{ order.delivery_address or current_user.address }}<br>
+                        {{ order.delivery_city or current_user.city }}, {{ order.delivery_pincode or current_user.pincode }}
+                    </div>
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Delivery Type</small>
+                        <span class="badge bg-{{ 'primary' if order.delivery_type.value == 'standard' else 'warning text-dark' if order.delivery_type.value == 'express' else 'danger' }} mb-2">
+                            {{ order.delivery_type.value|title }}
+                        </span>
+                        <br>
+                        <small class="text-muted">
+                            {% if order.delivery_type.value == 'standard' %}
+                            1-2 business days
+                            {% elif order.delivery_type.value == 'express' %}
+                            Within 24 hours
+                            {% else %}
+                            Within 2 hours
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-shop me-2"></i>
+                    <strong>Store Pickup</strong> - You will be notified when your order is ready for pickup.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Shop Details (if assigned) -->
+        {% if order.shop %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Print Shop</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3"
+                         style="width: 50px; height: 50px;">
+                        <i class="bi bi-printer"></i>
+                    </div>
+                    <div>
+                        <strong>{{ order.shop.shop_name }}</strong><br>
+                        <small class="text-muted">{{ order.shop.address }}, {{ order.shop.city }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Customer Remarks -->
+        {% if order.customer_remarks %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-chat-text me-2"></i>Your Notes</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ order.customer_remarks }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Order Summary -->
+        <div class="card border-0 shadow-sm mb-4 sticky-top" style="top: 80px;">
+            <div class="card-header bg-primary text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Print Cost</span>
+                    <span>₹{{ "%.2f"|format(order.printing_cost or 0) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Binding</span>
+                    <span>₹{{ "%.2f"|format(order.binding_cost or 0) }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Delivery</span>
+                    <span>₹{{ "%.2f"|format(order.delivery_cost or 0) }}</span>
+                </div>
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between">
+                    <strong>Total</strong>
+                    <strong class="text-primary fs-5">₹{{ "%.2f"|format(order.total_amount or 0) }}</strong>
+                </div>
+                
+                <!-- Payment Status -->
+                <div class="mt-3 p-3 bg-light rounded">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2"></i>
+                        <div>
+                            <strong>Payment Completed</strong>
+                            <p class="mb-0 small text-muted">Paid via {{ order.payment_method or 'Wallet' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h6 class="mb-0"><i class="bi bi-lightning me-2"></i>Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if order.status.value in ['out_for_delivery'] %}
+                    <a href="{{ url_for('customer.track_order', order_id=order.id) }}" class="btn btn-primary">
+                        <i class="bi bi-geo-alt me-2"></i>Track Order
+                    </a>
+                    {% endif %}
+                    
+                    {% if order.status.value == 'delivered' or order.status.value == 'completed' %}
+                    <a href="{{ url_for('customer.rate_order', order_id=order.id) }}" class="btn btn-warning">
+                        <i class="bi bi-star me-2"></i>Rate Order
+                    </a>
+                    {% endif %}
+                    
+                    {% if order.status.value in ['pending_payment', 'paid'] %}
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                        <i class="bi bi-x-circle me-2"></i>Cancel Order
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('customer.orders') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Need Help -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <i class="bi bi-headset fs-1 text-muted mb-2"></i>
+                <h6>Need Help?</h6>
+                <p class="small text-muted mb-3">Having issues with your order?</p>
+                <a href="mailto:support@printxero.com" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-envelope me-2"></i>Contact Support
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Cancel Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to cancel this order?</p>
+                <p class="text-muted small">
+                    If you've already paid, the amount will be refunded to your wallet within 24 hours.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Order</button>
+                <form action="{{ url_for('customer.cancel_order', order_id=order.id) }}" method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">Yes, Cancel Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

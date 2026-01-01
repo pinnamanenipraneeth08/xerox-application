@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">Platform Analytics</h2>
+        <p class="text-muted mb-0">Insights and performance metrics</p>
+    </div>
+</div>
+
+<!-- Order Status Distribution -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Orders by Status</h5>
+            </div>
+            <div class="card-body">
+                {% if order_stats %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for status, count in order_stats %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if status.value == 'delivered' else 'danger' if status.value == 'cancelled' else 'primary' }}">
+                                        {{ status.value|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ count }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No order data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Daily Orders (Last 7 Days)</h5>
+            </div>
+            <div class="card-body">
+                {% if daily_orders %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Orders</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for date, count in daily_orders %}
+                            <tr>
+                                <td>{{ date }}</td>
+                                <td><strong>{{ count }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No order data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue and Top Performers -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-currency-rupee me-2"></i>Daily Revenue (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                {% if daily_revenue %}
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for date, revenue in daily_revenue %}
+                            <tr>
+                                <td>{{ date }}</td>
+                                <td class="text-success"><strong>₹{{ "%.2f"|format(revenue or 0) }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No revenue data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-trophy me-2"></i>Top Performing Shops</h5>
+            </div>
+            <div class="card-body">
+                {% if top_shops %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Shop</th>
+                                <th>Orders</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for shop, count in top_shops %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    <strong>{{ shop.name }}</strong><br>
+                                    <small class="text-muted">{{ shop.city or 'N/A' }}</small>
+                                </td>
+                                <td><span class="badge bg-success">{{ count }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No shop data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Delivery Partners -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-bicycle me-2"></i>Top Delivery Partners</h5>
+            </div>
+            <div class="card-body">
+                {% if top_partners %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Partner</th>
+                                <th>Deliveries</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for partner, count in top_partners %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    {% if partner.user %}
+                                    <strong>{{ partner.user.first_name }} {{ partner.user.last_name }}</strong>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-primary">{{ count }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">No delivery data available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h3 class="text-primary mb-1">{{ order_stats|length if order_stats else 0 }}</h3>
+                            <small class="text-muted">Order Statuses</small>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="border rounded p-3">
+                            <h3 class="text-success mb-1">{{ top_shops|length if top_shops else 0 }}</h3>
+                            <small class="text-muted">Active Shops</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3">
+                            <h3 class="text-warning mb-1">{{ top_partners|length if top_partners else 0 }}</h3>
+                            <small class="text-muted">Active Partners</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3">
+                            <h3 class="text-info mb-1">{{ daily_orders|length if daily_orders else 0 }}</h3>
+                            <small class="text-muted">Days with Orders</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

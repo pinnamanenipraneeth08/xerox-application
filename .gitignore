@@ -1,0 +1,224 @@
+# PrintXero .gitignore
+
+# ===========================================
+# Python
+# ===========================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Translations
+*.mo
+*.pot
+
+# ===========================================
+# Flask
+# ===========================================
+
+instance/
+.webassets-cache
+
+# ===========================================
+# Environment
+# ===========================================
+
+.env
+.env.local
+.env.*.local
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ===========================================
+# Database
+# ===========================================
+
+*.db
+*.sqlite
+*.sqlite3
+
+# ===========================================
+# Uploads
+# ===========================================
+
+uploads/
+!uploads/.gitkeep
+
+# ===========================================
+# Logs
+# ===========================================
+
+logs/
+*.log
+
+# ===========================================
+# IDE / Editor
+# ===========================================
+
+# VS Code
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# ===========================================
+# OS Generated
+# ===========================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ===========================================
+# Secrets & Credentials
+# ===========================================
+
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+credentials/
+
+# ===========================================
+# Node.js (if using any npm packages)
+# ===========================================
+
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# ===========================================
+# Temporary Files
+# ===========================================
+
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ===========================================
+# Documentation Build
+# ===========================================
+
+docs/_build/
+site/
+
+# ===========================================
+# Docker
+# ===========================================
+
+docker-compose.override.yml
+.docker/
+
+# ===========================================
+# Misc
+# ===========================================
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json

@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}My Complaints - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">My Complaints</li>
+            </ol>
+        </nav>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">My Complaints</h2>
+                <p class="text-muted">View and track your submitted complaints</p>
+            </div>
+            <a href="{{ url_for('customer.complaints') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i>New Complaint
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if complaints|length > 0 %}
+<div class="row">
+    {% for complaint in complaints %}
+    <div class="col-12 mb-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-1">
+                        {% set status_icons = {
+                            'open': 'exclamation-circle text-warning',
+                            'in_progress': 'arrow-repeat text-info',
+                            'resolved': 'check-circle text-success',
+                            'closed': 'x-circle text-secondary'
+                        } %}
+                        <i class="bi bi-{{ status_icons.get(complaint.status.value if complaint.status else 'open', 'exclamation-circle text-warning') }}" 
+                           style="font-size: 2rem;"></i>
+                    </div>
+                    <div class="col-md-5">
+                        <h6 class="mb-1">{{ complaint.subject }}</h6>
+                        <small class="text-muted">
+                            <span class="badge bg-secondary me-2">#{{ complaint.complaint_number }}</span>
+                            {% if complaint.order %}
+                            Order: <a href="{{ url_for('customer.order_detail', order_id=complaint.order_id) }}">#{{ complaint.order.order_number }}</a>
+                            {% endif %}
+                        </small>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted d-block">Category</small>
+                        <span class="badge bg-info">{{ complaint.category|replace('_', ' ')|title if complaint.category else 'General' }}</span>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted d-block">Status</small>
+                        {% set status_colors = {
+                            'open': 'warning',
+                            'in_progress': 'info',
+                            'resolved': 'success',
+                            'closed': 'secondary'
+                        } %}
+                        <span class="badge bg-{{ status_colors.get(complaint.status.value if complaint.status else 'open', 'warning') }}">
+                            {{ (complaint.status.value if complaint.status else 'open')|replace('_', ' ')|title }}
+                        </span>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <small class="text-muted d-block">{{ complaint.created_at.strftime('%d %b %Y') }}</small>
+                        <button class="btn btn-sm btn-outline-primary mt-1" type="button" 
+                                data-bs-toggle="collapse" data-bs-target="#complaint{{ complaint.id }}">
+                            <i class="bi bi-chevron-down"></i> Details
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Expanded Details -->
+                <div class="collapse mt-3" id="complaint{{ complaint.id }}">
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6 class="text-muted mb-2">Description</h6>
+                            <p class="mb-3">{{ complaint.description }}</p>
+                            
+                            {% if complaint.admin_response %}
+                            <h6 class="text-muted mb-2">Admin Response</h6>
+                            <div class="alert alert-info mb-0">
+                                <i class="bi bi-reply me-2"></i>{{ complaint.admin_response }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="bg-light rounded p-3">
+                                <h6 class="mb-3">Timeline</h6>
+                                <div class="d-flex mb-2">
+                                    <div class="me-3">
+                                        <i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted">Submitted</small>
+                                        <p class="mb-0 small">{{ complaint.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                                    </div>
+                                </div>
+                                {% if complaint.updated_at and complaint.updated_at != complaint.created_at %}
+                                <div class="d-flex">
+                                    <div class="me-3">
+                                        <i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted">Last Updated</small>
+                                        <p class="mb-0 small">{{ complaint.updated_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-emoji-smile text-success" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">No Complaints Yet</h4>
+        <p class="text-muted mb-4">You haven't filed any complaints. That's great!</p>
+        <a href="{{ url_for('customer.complaints') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-2"></i>File a Complaint
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Help Section -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6><i class="bi bi-question-circle me-2"></i>Need More Help?</h6>
+                <p class="small text-muted mb-3">
+                    If your complaint hasn't been resolved or you need immediate assistance, 
+                    contact our support team directly.
+                </p>
+                <div class="d-flex gap-2">
+                    <a href="mailto:support@printxero.com" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-envelope me-1"></i>Email
+                    </a>
+                    <a href="tel:+911234567890" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-telephone me-1"></i>Call
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle me-2"></i>Complaint Status Guide</h6>
+                <ul class="list-unstyled small mb-0">
+                    <li class="mb-1"><span class="badge bg-warning me-2">Open</span>Awaiting review</li>
+                    <li class="mb-1"><span class="badge bg-info me-2">In Progress</span>Being investigated</li>
+                    <li class="mb-1"><span class="badge bg-success me-2">Resolved</span>Issue fixed</li>
+                    <li><span class="badge bg-secondary me-2">Closed</span>No further action</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

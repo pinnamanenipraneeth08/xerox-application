@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}Report an Issue - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Report Issue</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">Report an Issue</h2>
+        <p class="text-muted">Having a problem with your order? Let us know and we'll help resolve it.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- New Complaint Form -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Submit a Complaint</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('customer.complaints') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="mb-3">
+                        <label for="order_id" class="form-label">Select Order</label>
+                        <select class="form-select" id="order_id" name="order_id" required>
+                            <option value="">Choose an order...</option>
+                            {% for order in orders %}
+                            <option value="{{ order.id }}">
+                                #{{ order.order_number }} - {{ order.created_at.strftime('%d %b %Y') }} 
+                                (₹{{ "%.2f"|format(order.total_amount or 0) }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Select the order related to your complaint</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Issue Type</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select issue type...</option>
+                            <option value="print_quality">Print Quality Issue</option>
+                            <option value="wrong_order">Wrong Order / Missing Items</option>
+                            <option value="delivery_delay">Delivery Delay</option>
+                            <option value="delivery_damage">Damaged During Delivery</option>
+                            <option value="payment">Payment Issue</option>
+                            <option value="refund">Refund Request</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="subject" class="form-label">Subject</label>
+                        <input type="text" class="form-control" id="subject" name="subject" 
+                               placeholder="Brief description of the issue" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="5"
+                                  placeholder="Please provide detailed information about your issue..." required></textarea>
+                        <div class="form-text">The more details you provide, the faster we can help resolve your issue.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="priority" class="form-label">Priority</label>
+                        <div class="btn-group w-100" role="group">
+                            <input type="radio" class="btn-check" name="priority" id="priority_low" value="low">
+                            <label class="btn btn-outline-success" for="priority_low">
+                                <i class="bi bi-arrow-down me-1"></i>Low
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="priority" id="priority_medium" value="medium" checked>
+                            <label class="btn btn-outline-warning" for="priority_medium">
+                                <i class="bi bi-dash me-1"></i>Medium
+                            </label>
+                            
+                            <input type="radio" class="btn-check" name="priority" id="priority_high" value="high">
+                            <label class="btn btn-outline-danger" for="priority_high">
+                                <i class="bi bi-arrow-up me-1"></i>High
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send me-2"></i>Submit Complaint
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Previous Complaints -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Your Previous Complaints</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if current_user.complaints|list|length > 0 %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Order</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for complaint in current_user.complaints|list %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ complaint.id }}</span></td>
+                                <td>
+                                    {% if complaint.order %}
+                                    <a href="{{ url_for('customer.order_detail', order_id=complaint.order_id) }}">
+                                        #{{ complaint.order.order_number }}
+                                    </a>
+                                    {% else %}
+                                    N/A
+                                    {% endif %}
+                                </td>
+                                <td class="text-truncate" style="max-width: 200px;">{{ complaint.subject }}</td>
+                                <td>
+                                    {% set status_colors = {
+                                        'open': 'warning',
+                                        'in_progress': 'info',
+                                        'resolved': 'success',
+                                        'closed': 'secondary'
+                                    } %}
+                                    <span class="badge bg-{{ status_colors.get(complaint.status.value if complaint.status else 'open', 'warning') }}">
+                                        {{ (complaint.status.value if complaint.status else 'open')|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>{{ complaint.created_at.strftime('%d %b %Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3 mb-0">No previous complaints. That's great!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Help Card -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-primary text-white py-3">
+                <h6 class="mb-0"><i class="bi bi-question-circle me-2"></i>Need Help?</h6>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Before submitting a complaint, you might find answers in our FAQ section.
+                </p>
+                
+                <div class="d-grid gap-2">
+                    <a href="mailto:support@printxero.com" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-envelope me-2"></i>Email Support
+                    </a>
+                    <a href="tel:+911234567890" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-telephone me-2"></i>Call: +91 123 456 7890
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Response Time -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h6><i class="bi bi-clock me-2"></i>Expected Response Time</h6>
+                <ul class="list-unstyled mb-0 small">
+                    <li class="mb-2">
+                        <span class="badge bg-danger me-2">High</span>
+                        Within 2-4 hours
+                    </li>
+                    <li class="mb-2">
+                        <span class="badge bg-warning text-dark me-2">Medium</span>
+                        Within 12-24 hours
+                    </li>
+                    <li>
+                        <span class="badge bg-success me-2">Low</span>
+                        Within 24-48 hours
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Tips -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6><i class="bi bi-lightbulb me-2"></i>Tips for Faster Resolution</h6>
+                <ul class="small text-muted mb-0">
+                    <li class="mb-2">Include your order number</li>
+                    <li class="mb-2">Describe the issue in detail</li>
+                    <li class="mb-2">Attach photos if applicable</li>
+                    <li>Mention what resolution you're expecting</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

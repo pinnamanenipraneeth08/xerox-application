@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Confirmed - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <!-- Success Animation -->
+        <div class="text-center mb-4">
+            <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center" 
+                 style="width: 100px; height: 100px;">
+                <i class="bi bi-check-lg" style="font-size: 3rem;"></i>
+            </div>
+        </div>
+        
+        <!-- Success Message -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body text-center py-5">
+                <h2 class="text-success mb-3">Order Confirmed!</h2>
+                <p class="text-muted mb-4">
+                    Thank you for your order. We've received your print request and it's being processed.
+                </p>
+                
+                <div class="bg-light rounded p-4 mb-4">
+                    <p class="text-muted small mb-1">Order Number</p>
+                    <h3 class="mb-0 text-primary">{{ order.order_number }}</h3>
+                </div>
+                
+                <p class="small text-muted">
+                    A confirmation email has been sent to <strong>{{ current_user.email }}</strong>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Order Summary -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h5>
+            </div>
+            <div class="card-body">
+                <!-- Files -->
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Files ({{ order.files|list|length }})</h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for file in order.files|list %}
+                        <li class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span class="text-truncate" style="max-width: 200px;">
+                                <i class="bi bi-file-earmark me-2"></i>{{ file.original_filename }}
+                            </span>
+                            <span class="badge bg-secondary">{{ file.pages_to_print }} pages × {{ file.copies }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <!-- Print Options -->
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Print Options</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-{{ 'info' if order.color_printing else 'secondary' }}">
+                            {{ 'Color' if order.color_printing else 'Black & White' }}
+                        </span>
+                        <span class="badge bg-{{ 'success' if order.print_type.value == 'double_sided' else 'secondary' }}">
+                            {{ order.print_type.value|replace('_', ' ')|title }}
+                        </span>
+                        {% if order.spiral_binding %}
+                        <span class="badge bg-warning text-dark">Spiral Binding</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Delivery -->
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Delivery</h6>
+                    <div class="bg-light rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                {% if order.delivery_required %}
+                                <strong>{{ current_user.full_name }}</strong><br>
+                                <small class="text-muted">
+                                    {{ order.delivery_address or current_user.address }}<br>
+                                    {{ order.delivery_city or current_user.city }}, {{ order.delivery_pincode or current_user.pincode }}
+                                </small>
+                                {% else %}
+                                <strong>Store Pickup</strong><br>
+                                <small class="text-muted">Pick up at assigned store</small>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-{{ 'primary' if order.delivery_type.value == 'standard' else 'warning text-dark' if order.delivery_type.value == 'express' else 'danger' }}">
+                                {{ order.delivery_type.value|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <!-- Cost Breakdown -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Print Cost</span>
+                        <span>₹{{ "%.2f"|format(order.printing_cost or 0) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Binding</span>
+                        <span>₹{{ "%.2f"|format(order.binding_cost or 0) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery</span>
+                        <span>₹{{ "%.2f"|format(order.delivery_cost or 0) }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total Paid</strong>
+                        <strong class="text-success fs-5">₹{{ "%.2f"|format(order.total_amount or 0) }}</strong>
+                    </div>
+                </div>
+                
+                <!-- Payment Info -->
+                <div class="alert alert-success mb-0">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <div>
+                            <strong>Payment Successful</strong>
+                            <p class="mb-0 small">Paid via {{ order.payment_method or 'Wallet' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- What's Next -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>What's Next?</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex mb-3">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                         style="width: 40px; height: 40px; min-width: 40px;">
+                        <span>1</span>
+                    </div>
+                    <div>
+                        <strong>Order Processing</strong>
+                        <p class="text-muted small mb-0">Your order is being assigned to a print shop near you.</p>
+                    </div>
+                </div>
+                <div class="d-flex mb-3">
+                    <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                         style="width: 40px; height: 40px; min-width: 40px;">
+                        <span>2</span>
+                    </div>
+                    <div>
+                        <strong>Printing</strong>
+                        <p class="text-muted small mb-0">The shop will print your documents as per specifications.</p>
+                    </div>
+                </div>
+                <div class="d-flex">
+                    <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                         style="width: 40px; height: 40px; min-width: 40px;">
+                        <span>3</span>
+                    </div>
+                    <div>
+                        <strong>{{ 'Delivery' if order.delivery_required else 'Ready for Pickup' }}</strong>
+                        <p class="text-muted small mb-0">
+                            {% if order.delivery_required %}
+                            Your prints will be delivered to your address.
+                            {% else %}
+                            You'll receive a notification when ready for pickup.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="d-grid gap-2">
+            <a href="{{ url_for('customer.order_detail', order_id=order.id) }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-eye me-2"></i>View Order Details
+            </a>
+            <a href="{{ url_for('customer.orders') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-list-ul me-2"></i>View All Orders
+            </a>
+            <a href="{{ url_for('customer.upload') }}" class="btn btn-outline-primary">
+                <i class="bi bi-plus-circle me-2"></i>Place Another Order
+            </a>
+        </div>
+        
+        <!-- Support Notice -->
+        <div class="text-center mt-4">
+            <p class="text-muted small mb-0">
+                Have questions? <a href="mailto:support@printxero.com">Contact Support</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

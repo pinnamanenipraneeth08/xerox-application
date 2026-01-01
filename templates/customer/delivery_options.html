@@ -1,0 +1,498 @@
+{% extends 'base.html' %}
+
+{% block title %}Delivery Options - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('customer.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item">Upload</li>
+                <li class="breadcrumb-item">Configure</li>
+                <li class="breadcrumb-item active">Delivery</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1">Delivery Options</h2>
+        <p class="text-muted">Step 3 of 4: Choose your delivery preference</p>
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="badge bg-success"><i class="bi bi-check"></i> Upload</span>
+            <span class="badge bg-success"><i class="bi bi-check"></i> Configure</span>
+            <span class="badge bg-primary">3. Delivery</span>
+            <span class="badge bg-secondary">4. Payment</span>
+        </div>
+        <div class="progress" style="height: 5px;">
+            <div class="progress-bar" role="progressbar" style="width: 75%;" aria-valuenow="75"></div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('customer.delivery_options') }}" id="deliveryForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Delivery or Pickup Selection -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-box-seam me-2"></i>How would you like to receive your order?</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <!-- Delivery Option -->
+                        <div class="col-md-6">
+                            <input type="radio" class="btn-check" name="delivery_required" id="deliveryYes" 
+                                   value="yes" checked>
+                            <label class="btn btn-outline-primary w-100 p-3 h-100 text-start" for="deliveryYes">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <i class="bi bi-truck fs-3"></i>
+                                </div>
+                                <h5 class="mt-2 mb-1">Home Delivery</h5>
+                                <p class="small mb-0 text-muted">Get your prints delivered to your doorstep</p>
+                            </label>
+                        </div>
+                        
+                        <!-- Self Pickup Option -->
+                        <div class="col-md-6">
+                            <input type="radio" class="btn-check" name="delivery_required" id="deliveryNo" 
+                                   value="no">
+                            <label class="btn btn-outline-success w-100 p-3 h-100 text-start" for="deliveryNo">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <i class="bi bi-shop fs-3"></i>
+                                    <span class="badge bg-success">Free</span>
+                                </div>
+                                <h5 class="mt-2 mb-1">Self Pickup</h5>
+                                <p class="small mb-0 text-muted">Pick up from the print shop yourself</p>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shop Selection -->
+            <div class="card border-0 shadow-sm mb-4" id="shopSelectionCard">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Select Print Shop</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label">Filter by location</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="locationFilter" 
+                                   placeholder="Enter your city or pincode">
+                            <button class="btn btn-outline-primary" type="button" id="searchShopsBtn">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="shopsLoading" class="text-center py-4" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Finding nearby shops...</p>
+                    </div>
+                    
+                    <div id="shopsList">
+                        {% if shops %}
+                        {% for shop in shops %}
+                        <div class="form-check shop-option mb-3 p-3 border rounded {% if loop.first %}border-primary{% endif %}">
+                            <input class="form-check-input" type="radio" name="shop_id" 
+                                   id="shop_{{ shop.id }}" value="{{ shop.id }}" {% if loop.first %}checked{% endif %}>
+                            <label class="form-check-label w-100" for="shop_{{ shop.id }}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <strong>{{ shop.shop_name }}</strong>
+                                        <span class="badge bg-{{ 'success' if shop.availability.value == 'open' else 'warning text-dark' if shop.availability.value == 'busy' else 'secondary' }} ms-2">
+                                            {{ shop.availability.value|title }}
+                                        </span>
+                                        <p class="mb-1 text-muted small">
+                                            <i class="bi bi-geo-alt me-1"></i>{{ shop.address }}, {{ shop.city }}
+                                        </p>
+                                        <div class="small">
+                                            {% if shop.supports_color_printing %}
+                                            <span class="badge bg-info me-1">Color</span>
+                                            {% endif %}
+                                            {% if shop.supports_spiral_binding %}
+                                            <span class="badge bg-secondary me-1">Binding</span>
+                                            {% endif %}
+                                            {% if shop.supports_rush_orders %}
+                                            <span class="badge bg-danger me-1">Rush</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <small class="text-muted">B&W: ₹{{ shop.price_per_page_bw or 2 }}/page</small><br>
+                                        <small class="text-muted">Color: ₹{{ shop.price_per_page_color or 10 }}/page</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="alert alert-info" id="noShopsMessage">
+                            <i class="bi bi-info-circle me-2"></i>
+                            No shops available. Please enter your location to find nearby shops.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery Type Selection (shown only when delivery is selected) -->
+            <div class="card border-0 shadow-sm mb-4" id="deliveryTypeCard">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Select Delivery Speed</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <!-- Standard -->
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="delivery_type" id="standard" 
+                                   value="standard" checked>
+                            <label class="btn btn-outline-primary w-100 p-3 h-100 text-start" for="standard">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <i class="bi bi-clock fs-4"></i>
+                                    <span class="badge bg-primary">₹30</span>
+                                </div>
+                                <h6 class="mt-2 mb-1">Standard</h6>
+                                <small class="text-muted">1-2 business days</small>
+                                <p class="small mb-0 mt-2 text-muted">Best for non-urgent orders</p>
+                            </label>
+                        </div>
+                        
+                        <!-- Express -->
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="delivery_type" id="express" 
+                                   value="express">
+                            <label class="btn btn-outline-warning w-100 p-3 h-100 text-start" for="express">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <i class="bi bi-lightning fs-4"></i>
+                                    <span class="badge bg-warning text-dark">₹60</span>
+                                </div>
+                                <h6 class="mt-2 mb-1">Express</h6>
+                                <small class="text-muted">Within 24 hours</small>
+                                <p class="small mb-0 mt-2 text-muted">Need it tomorrow</p>
+                            </label>
+                        </div>
+                        
+                        <!-- Rush -->
+                        <div class="col-md-4">
+                            <input type="radio" class="btn-check" name="delivery_type" id="rush" 
+                                   value="rush">
+                            <label class="btn btn-outline-danger w-100 p-3 h-100 text-start" for="rush">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <i class="bi bi-rocket-takeoff fs-4"></i>
+                                    <span class="badge bg-danger">₹100</span>
+                                </div>
+                                <h6 class="mt-2 mb-1">Rush</h6>
+                                <small class="text-muted">Within 2 hours</small>
+                                <p class="small mb-0 mt-2 text-muted">Super urgent</p>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Delivery Address (shown only when delivery is selected) -->
+            <div class="card border-0 shadow-sm mb-4" id="deliveryAddressCard">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-geo-alt me-2"></i>Delivery Address</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Use Saved Address -->
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="useSavedAddress" checked>
+                        <label class="form-check-label" for="useSavedAddress">
+                            Use my profile address
+                        </label>
+                    </div>
+                    
+                    <div id="savedAddress" class="alert alert-light mb-3">
+                        <strong>{{ current_user.full_name }}</strong><br>
+                        {{ user_address or current_user.address or 'No address saved' }}<br>
+                        {{ user_city or current_user.city or '' }}{% if user_pincode or current_user.pincode %}, {{ user_pincode or current_user.pincode }}{% endif %}<br>
+                        Phone: {{ current_user.phone or 'Not provided' }}
+                    </div>
+                    
+                    <div id="customAddress" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="recipient_name" class="form-label">Recipient Name</label>
+                                <input type="text" class="form-control" id="recipient_name" name="recipient_name"
+                                       value="{{ current_user.full_name }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="recipient_phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="recipient_phone" name="recipient_phone"
+                                       value="{{ current_user.phone }}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="delivery_address" class="form-label">Address</label>
+                            <textarea class="form-control" id="delivery_address" name="delivery_address" 
+                                      rows="2">{{ current_user.address }}</textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="delivery_city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="delivery_city" name="delivery_city"
+                                       value="{{ current_user.city }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="delivery_pincode" class="form-label">Pincode</label>
+                                <input type="text" class="form-control" id="delivery_pincode" name="delivery_pincode"
+                                       value="{{ current_user.pincode }}">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="use_saved_address" id="useSavedAddressInput" value="true">
+                </div>
+            </div>
+            
+            <!-- Delivery Instructions -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-chat-text me-2"></i>Delivery Instructions (Optional)</h5>
+                </div>
+                <div class="card-body p-4">
+                    <textarea class="form-control" name="delivery_instructions" rows="2"
+                              placeholder="Any special instructions for delivery (e.g., 'Leave at reception', 'Call before delivery')"></textarea>
+                </div>
+            </div>
+            
+            <!-- Gender Preference Notice -->
+            <div class="alert alert-info mb-4">
+                <div class="d-flex">
+                    <i class="bi bi-info-circle fs-4 me-3"></i>
+                    <div>
+                        <strong>Safe Delivery</strong>
+                        <p class="mb-0 small">
+                            For your safety and privacy, our system automatically matches female customers 
+                            with female delivery partners. Male customers can be served by any delivery partner.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('customer.configure_print') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Back
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    Continue to Payment <i class="bi bi-arrow-right ms-2"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Order Summary -->
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Order Summary</h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">{{ session.get('file_configs', [])|length }} file(s) configured</p>
+                    
+                    <div class="mb-3">
+                        <strong>Files ({{ session.get('file_configs', [])|length }})</strong>
+                        <ul class="list-unstyled small text-muted mt-1">
+                            {% for file in session.get('file_configs', []) %}
+                            <li class="text-truncate">
+                                <i class="bi bi-file-earmark me-1"></i>{{ file.original_name }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Print Cost</span>
+                        <span id="printCostDisplay">Calculated at checkout</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Binding</span>
+                        <span id="bindingCostDisplay">{% if session.get('print_settings', {}).get('spiral_binding') %}₹20.00{% else %}₹0.00{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Delivery</span>
+                        <strong id="deliveryCost">₹30.00</strong>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between">
+                        <strong>Total</strong>
+                        <strong class="text-primary fs-5" id="grandTotal">
+                            Calculated at checkout
+                        </strong>
+                    </div>
+                    
+                    <!-- Estimated Delivery -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <small class="text-muted">Estimated Delivery</small>
+                        <p class="mb-0 fw-bold" id="estimatedDelivery">
+                            1-2 business days
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+// Delivery type change
+const deliveryPrices = {
+    standard: 30,
+    express: 60,
+    rush: 100,
+    pickup: 0
+};
+
+const deliveryTimes = {
+    standard: '1-2 business days',
+    express: 'Within 24 hours',
+    rush: 'Within 2 hours',
+    pickup: 'When ready (you\'ll be notified)'
+};
+
+document.querySelectorAll('input[name="delivery_type"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const price = deliveryPrices[this.value];
+        document.getElementById('deliveryCost').textContent = '₹' + price.toFixed(2);
+        document.getElementById('estimatedDelivery').textContent = deliveryTimes[this.value];
+    });
+});
+
+// Delivery/Pickup toggle
+document.querySelectorAll('input[name="delivery_required"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const isDelivery = this.value === 'yes';
+        document.getElementById('deliveryTypeCard').style.display = isDelivery ? 'block' : 'none';
+        document.getElementById('deliveryAddressCard').style.display = isDelivery ? 'block' : 'none';
+        
+        // Update costs
+        if (!isDelivery) {
+            document.getElementById('deliveryCost').textContent = '₹0.00';
+            document.getElementById('estimatedDelivery').textContent = deliveryTimes['pickup'];
+        } else {
+            const selectedType = document.querySelector('input[name="delivery_type"]:checked');
+            if (selectedType) {
+                document.getElementById('deliveryCost').textContent = '₹' + deliveryPrices[selectedType.value].toFixed(2);
+                document.getElementById('estimatedDelivery').textContent = deliveryTimes[selectedType.value];
+            }
+        }
+    });
+});
+
+// Address toggle
+document.getElementById('useSavedAddress').addEventListener('change', function() {
+    document.getElementById('savedAddress').style.display = this.checked ? 'block' : 'none';
+    document.getElementById('customAddress').style.display = this.checked ? 'none' : 'block';
+    document.getElementById('useSavedAddressInput').value = this.checked ? 'true' : 'false';
+});
+
+// Shop search functionality
+document.getElementById('searchShopsBtn').addEventListener('click', searchShops);
+document.getElementById('locationFilter').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        searchShops();
+    }
+});
+
+function searchShops() {
+    const location = document.getElementById('locationFilter').value.trim();
+    if (!location) {
+        alert('Please enter a city or pincode');
+        return;
+    }
+    
+    document.getElementById('shopsLoading').style.display = 'block';
+    document.getElementById('shopsList').innerHTML = '';
+    
+    fetch(`{{ url_for('api.search_shops') }}?location=${encodeURIComponent(location)}`, {
+        headers: {
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('shopsLoading').style.display = 'none';
+        
+        if (data.shops && data.shops.length > 0) {
+            let html = '';
+            data.shops.forEach((shop, index) => {
+                const statusClass = shop.availability === 'open' ? 'success' : 
+                                   shop.availability === 'busy' ? 'warning text-dark' : 'secondary';
+                html += `
+                    <div class="form-check shop-option mb-3 p-3 border rounded ${index === 0 ? 'border-primary' : ''}">
+                        <input class="form-check-input" type="radio" name="shop_id" 
+                               id="shop_${shop.id}" value="${shop.id}" ${index === 0 ? 'checked' : ''}>
+                        <label class="form-check-label w-100" for="shop_${shop.id}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>${shop.shop_name}</strong>
+                                    <span class="badge bg-${statusClass} ms-2">
+                                        ${shop.availability.charAt(0).toUpperCase() + shop.availability.slice(1)}
+                                    </span>
+                                    <p class="mb-1 text-muted small">
+                                        <i class="bi bi-geo-alt me-1"></i>${shop.address}, ${shop.city}
+                                    </p>
+                                    <div class="small">
+                                        ${shop.supports_color ? '<span class="badge bg-info me-1">Color</span>' : ''}
+                                        ${shop.supports_binding ? '<span class="badge bg-secondary me-1">Binding</span>' : ''}
+                                        ${shop.supports_rush ? '<span class="badge bg-danger me-1">Rush</span>' : ''}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">B&W: ₹${shop.price_bw}/page</small><br>
+                                    <small class="text-muted">Color: ₹${shop.price_color}/page</small>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                `;
+            });
+            document.getElementById('shopsList').innerHTML = html;
+        } else {
+            document.getElementById('shopsList').innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    No shops found in "${location}". Try a different location.
+                </div>
+            `;
+        }
+    })
+    .catch(error => {
+        document.getElementById('shopsLoading').style.display = 'none';
+        document.getElementById('shopsList').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-circle me-2"></i>
+                Error searching shops. Please try again.
+            </div>
+        `;
+        console.error('Error:', error);
+    });
+}
+
+// Shop selection styling
+document.addEventListener('change', function(e) {
+    if (e.target.name === 'shop_id') {
+        document.querySelectorAll('.shop-option').forEach(opt => {
+            opt.classList.remove('border-primary');
+        });
+        e.target.closest('.shop-option').classList.add('border-primary');
+    }
+});
+</script>
+{% endblock %}

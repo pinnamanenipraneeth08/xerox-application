@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Shop Management - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">Shop Management</h2>
+        <p class="text-muted mb-0">View and manage all registered shops</p>
+    </div>
+</div>
+
+<!-- Shops Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Shop</th>
+                        <th>Owner</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Verified</th>
+                        <th>Rating</th>
+                        <th>Joined</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for shop in shops.items %}
+                    <tr>
+                        <td>
+                            <strong>{{ shop.name }}</strong><br>
+                            <small class="text-muted">{{ shop.phone or 'No phone' }}</small>
+                        </td>
+                        <td>
+                            {% if shop.owner %}
+                            {{ shop.owner.first_name }} {{ shop.owner.last_name }}
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ shop.city or 'N/A' }}, {{ shop.state or '' }}
+                        </td>
+                        <td>
+                            {% if shop.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if shop.is_verified %}
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Verified</span>
+                            {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            {{ "%.1f"|format(shop.average_rating or 0) }}
+                        </td>
+                        <td>{{ shop.created_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <a href="{{ url_for('admin.shop_detail', shop_id=shop.id) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <i class="bi bi-shop fs-1 d-block mb-2"></i>
+                            No shops found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if shops.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if shops.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.shops', page=shops.prev_num) }}">Previous</a>
+        </li>
+        {% endif %}
+        
+        {% for page_num in shops.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == shops.page }}">
+                    <a class="page-link" href="{{ url_for('admin.shops', page=page_num) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+        
+        {% if shops.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('admin.shops', page=shops.next_num) }}">Next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

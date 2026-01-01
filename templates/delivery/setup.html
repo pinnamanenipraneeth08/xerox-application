@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile Setup - Delivery Partner - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('delivery.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Profile Setup</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1"><i class="bi bi-person-gear me-2"></i>Profile Setup</h2>
+        <p class="text-muted">Complete your delivery partner profile to start accepting orders</p>
+    </div>
+</div>
+
+{% if partner and partner.is_verified %}
+<div class="alert alert-success">
+    <i class="bi bi-check-circle me-2"></i>
+    <strong>Verified!</strong> Your profile has been verified. You can update your details below.
+</div>
+{% elif partner %}
+<div class="alert alert-warning">
+    <i class="bi bi-clock me-2"></i>
+    <strong>Pending Verification</strong> - Your profile is submitted and awaiting admin verification.
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    Please complete your profile to start accepting delivery orders.
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('delivery.setup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Vehicle Information -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Vehicle Information</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="vehicle_type" class="form-label">Vehicle Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="vehicle_type" name="vehicle_type" required>
+                                <option value="">Select vehicle type</option>
+                                <option value="bicycle" {% if partner and partner.vehicle_type == 'bicycle' %}selected{% endif %}>Bicycle</option>
+                                <option value="motorcycle" {% if partner and partner.vehicle_type == 'motorcycle' %}selected{% endif %}>Motorcycle</option>
+                                <option value="scooter" {% if partner and partner.vehicle_type == 'scooter' %}selected{% endif %}>Scooter</option>
+                                <option value="car" {% if partner and partner.vehicle_type == 'car' %}selected{% endif %}>Car</option>
+                                <option value="van" {% if partner and partner.vehicle_type == 'van' %}selected{% endif %}>Van</option>
+                            </select>
+                            <div class="form-text">Select the type of vehicle you will use for deliveries</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="vehicle_number" class="form-label">Vehicle Number <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="vehicle_number" name="vehicle_number" 
+                                   value="{{ partner.vehicle_number if partner else '' }}"
+                                   placeholder="e.g., KA01AB1234" required>
+                            <div class="form-text">Your vehicle registration number</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Details -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Document Details</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="license_number" class="form-label">Driving License Number <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="license_number" name="license_number" 
+                                   value="{{ partner.license_number if partner else '' }}"
+                                   placeholder="e.g., KA0120210001234" required>
+                            <div class="form-text">Your valid driving license number</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="id_proof_type" class="form-label">ID Proof Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="id_proof_type" name="id_proof_type" required>
+                                <option value="">Select ID type</option>
+                                <option value="aadhar" {% if partner and partner.id_proof_type == 'aadhar' %}selected{% endif %}>Aadhar Card</option>
+                                <option value="pan" {% if partner and partner.id_proof_type == 'pan' %}selected{% endif %}>PAN Card</option>
+                                <option value="voter_id" {% if partner and partner.id_proof_type == 'voter_id' %}selected{% endif %}>Voter ID</option>
+                                <option value="passport" {% if partner and partner.id_proof_type == 'passport' %}selected{% endif %}>Passport</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label for="id_proof_number" class="form-label">ID Proof Number <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="id_proof_number" name="id_proof_number" 
+                                   value="{{ partner.id_proof_number if partner else '' }}"
+                                   placeholder="Enter your ID number" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mb-4">
+                <a href="{{ url_for('delivery.dashboard') }}" class="btn btn-outline-secondary me-md-2">
+                    <i class="bi bi-x-lg me-1"></i>Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Save Profile
+                </button>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Profile Summary -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-person-circle me-2"></i>Your Profile</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="avatar-circle bg-primary text-white mx-auto mb-2" style="width: 80px; height: 80px; font-size: 2rem;">
+                            {{ current_user.name[0]|upper if current_user.name else 'D' }}
+                        </div>
+                        <h6 class="mb-0">{{ current_user.name }}</h6>
+                        <small class="text-muted">{{ current_user.email }}</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <ul class="list-unstyled small">
+                        <li class="mb-2">
+                            <i class="bi bi-telephone me-2"></i>{{ current_user.phone or 'Not provided' }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-geo-alt me-2"></i>{{ current_user.city or 'Not provided' }}
+                        </li>
+                    </ul>
+                    
+                    {% if partner %}
+                    <hr>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Status</span>
+                        {% if partner.is_verified %}
+                        <span class="badge bg-success">Verified</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total Deliveries</span>
+                        <strong>{{ partner.total_deliveries or 0 }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Rating</span>
+                        <strong>
+                            {% if partner.average_rating %}
+                            <i class="bi bi-star-fill text-warning"></i> {{ "%.1f"|format(partner.average_rating) }}
+                            {% else %}
+                            <span class="text-muted">No ratings yet</span>
+                            {% endif %}
+                        </strong>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Guidelines -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0"><i class="bi bi-lightbulb me-2"></i>Guidelines</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="small text-muted mb-0">
+                        <li class="mb-2">Ensure all document details are accurate</li>
+                        <li class="mb-2">Vehicle number should match your registration certificate</li>
+                        <li class="mb-2">Your profile will be verified within 24-48 hours</li>
+                        <li class="mb-2">Keep your documents handy for verification</li>
+                        <li>Contact support if verification is delayed</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+.avatar-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-weight: bold;
+}
+</style>
+{% endblock %}

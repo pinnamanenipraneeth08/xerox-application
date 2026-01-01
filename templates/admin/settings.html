@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="mb-1">System Settings</h2>
+        <p class="text-muted">Configure platform settings and preferences</p>
+    </div>
+</div>
+
+<form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Pricing Settings -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-currency-rupee me-2"></i>Pricing Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="default_bw_price" class="form-label">Default B&W Price (per page)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.5" min="0" class="form-control" 
+                                       id="default_bw_price" name="default_bw_price" 
+                                       value="{% for s in settings if s.key == 'default_bw_price' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="default_color_price" class="form-label">Default Color Price (per page)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="0.5" min="0" class="form-control" 
+                                       id="default_color_price" name="default_color_price" 
+                                       value="{% for s in settings if s.key == 'default_color_price' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="default_binding_price" class="form-label">Default Binding Price</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="default_binding_price" name="default_binding_price" 
+                                       value="{% for s in settings if s.key == 'default_binding_price' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="platform_commission" class="form-label">Platform Commission (%)</label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="0" max="100" class="form-control" 
+                                       id="platform_commission" name="platform_commission" 
+                                       value="{% for s in settings if s.key == 'platform_commission' %}{{ s.value }}{% endfor %}">
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delivery Settings -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Delivery Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="standard_delivery_fee" class="form-label">Standard Delivery Fee</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="standard_delivery_fee" name="standard_delivery_fee" 
+                                       value="{% for s in settings if s.key == 'standard_delivery_fee' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="express_delivery_fee" class="form-label">Express Delivery Fee</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="express_delivery_fee" name="express_delivery_fee" 
+                                       value="{% for s in settings if s.key == 'express_delivery_fee' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="rush_delivery_fee" class="form-label">Rush Delivery Fee</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="rush_delivery_fee" name="rush_delivery_fee" 
+                                       value="{% for s in settings if s.key == 'rush_delivery_fee' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="free_delivery_threshold" class="form-label">Free Delivery Threshold</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="free_delivery_threshold" name="free_delivery_threshold" 
+                                       value="{% for s in settings if s.key == 'free_delivery_threshold' %}{{ s.value }}{% endfor %}">
+                            </div>
+                            <small class="text-muted">Orders above this amount get free delivery</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="delivery_radius_km" class="form-label">Maximum Delivery Radius</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="1" class="form-control" 
+                                       id="delivery_radius_km" name="delivery_radius_km" 
+                                       value="{% for s in settings if s.key == 'delivery_radius_km' %}{{ s.value }}{% endfor %}">
+                                <span class="input-group-text">km</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Settings -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-cart me-2"></i>Order Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="min_order_amount" class="form-label">Minimum Order Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="min_order_amount" name="min_order_amount" 
+                                       value="{% for s in settings if s.key == 'min_order_amount' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="max_file_size_mb" class="form-label">Maximum File Size</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="1" class="form-control" 
+                                       id="max_file_size_mb" name="max_file_size_mb" 
+                                       value="{% for s in settings if s.key == 'max_file_size_mb' %}{{ s.value }}{% endfor %}">
+                                <span class="input-group-text">MB</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="max_files_per_order" class="form-label">Max Files per Order</label>
+                            <input type="number" step="1" min="1" class="form-control" 
+                                   id="max_files_per_order" name="max_files_per_order" 
+                                   value="{% for s in settings if s.key == 'max_files_per_order' %}{{ s.value }}{% endfor %}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="order_timeout_hours" class="form-label">Order Auto-Cancel Timeout</label>
+                            <div class="input-group">
+                                <input type="number" step="1" min="1" class="form-control" 
+                                       id="order_timeout_hours" name="order_timeout_hours" 
+                                       value="{% for s in settings if s.key == 'order_timeout_hours' %}{{ s.value }}{% endfor %}">
+                                <span class="input-group-text">hours</span>
+                            </div>
+                            <small class="text-muted">Cancel unpaid orders after this duration</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wallet Settings -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-wallet2 me-2"></i>Wallet Settings</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="min_wallet_recharge" class="form-label">Minimum Wallet Recharge</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="1" class="form-control" 
+                                       id="min_wallet_recharge" name="min_wallet_recharge" 
+                                       value="{% for s in settings if s.key == 'min_wallet_recharge' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="max_wallet_balance" class="form-label">Maximum Wallet Balance</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" step="1" min="0" class="form-control" 
+                                       id="max_wallet_balance" name="max_wallet_balance" 
+                                       value="{% for s in settings if s.key == 'max_wallet_balance' %}{{ s.value }}{% endfor %}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="signup_bonus_enabled" 
+                               name="signup_bonus_enabled" value="yes"
+                               {% for s in settings if s.key == 'signup_bonus_enabled' %}{{ 'checked' if s.value == 'yes' }}{% endfor %}>
+                        <label class="form-check-label" for="signup_bonus_enabled">
+                            Enable Signup Bonus
+                        </label>
+                    </div>
+                    <div class="mt-2">
+                        <label for="signup_bonus_amount" class="form-label">Signup Bonus Amount</label>
+                        <div class="input-group" style="max-width: 200px;">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="1" min="0" class="form-control" 
+                                   id="signup_bonus_amount" name="signup_bonus_amount" 
+                                   value="{% for s in settings if s.key == 'signup_bonus_amount' %}{{ s.value }}{% endfor %}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Platform Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Platform Info</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="platform_name" class="form-label">Platform Name</label>
+                        <input type="text" class="form-control" id="platform_name" name="platform_name" 
+                               value="{% for s in settings if s.key == 'platform_name' %}{{ s.value }}{% else %}PrintXero{% endfor %}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="support_email" class="form-label">Support Email</label>
+                        <input type="email" class="form-control" id="support_email" name="support_email" 
+                               value="{% for s in settings if s.key == 'support_email' %}{{ s.value }}{% endfor %}">
+                    </div>
+                    <div class="mb-3">
+                        <label for="support_phone" class="form-label">Support Phone</label>
+                        <input type="tel" class="form-control" id="support_phone" name="support_phone" 
+                               value="{% for s in settings if s.key == 'support_phone' %}{{ s.value }}{% endfor %}">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Maintenance Mode -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-tools me-2"></i>Maintenance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="maintenance_mode" 
+                               name="maintenance_mode" value="yes"
+                               {% for s in settings if s.key == 'maintenance_mode' %}{{ 'checked' if s.value == 'yes' }}{% endfor %}>
+                        <label class="form-check-label" for="maintenance_mode">
+                            Enable Maintenance Mode
+                        </label>
+                    </div>
+                    <div class="mb-3">
+                        <label for="maintenance_message" class="form-label">Maintenance Message</label>
+                        <textarea class="form-control" id="maintenance_message" name="maintenance_message" rows="3">{% for s in settings if s.key == 'maintenance_message' %}{{ s.value }}{% endfor %}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle me-2"></i>Save Settings
+                        </button>
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

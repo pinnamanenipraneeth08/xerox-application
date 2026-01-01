@@ -1,0 +1,297 @@
+{% extends 'base.html' %}
+
+{% block title %}User Details - Admin - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="mb-1">User Details</h2>
+                <p class="text-muted mb-0">View and manage user account</p>
+            </div>
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Users
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- User Info Card -->
+    <div class="col-md-4 mb-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                <div class="avatar bg-{{ 'primary' if user.role.value == 'customer' else 'success' if user.role.value == 'shop_owner' else 'warning' if user.role.value == 'delivery_partner' else 'danger' }} text-white rounded-circle mx-auto mb-3" 
+                     style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; font-size: 2rem;">
+                    {{ user.first_name[0] if user.first_name else 'U' }}
+                </div>
+                <h4 class="mb-1">{{ user.first_name }} {{ user.last_name }}</h4>
+                <p class="text-muted mb-2">{{ user.email }}</p>
+                
+                <div class="mb-3">
+                    <span class="badge bg-{{ 'primary' if user.role.value == 'customer' else 'success' if user.role.value == 'shop_owner' else 'warning' if user.role.value == 'delivery_partner' else 'danger' }} me-1">
+                        {{ user.role.value|replace('_', ' ')|title }}
+                    </span>
+                    <span class="badge bg-{{ 'success' if user.account_status.value == 'active' else 'warning' if user.account_status.value == 'pending' else 'danger' }}">
+                        {{ user.account_status.value|title }}
+                    </span>
+                </div>
+                
+                <ul class="list-unstyled text-start small">
+                    <li class="mb-2"><i class="bi bi-phone me-2 text-muted"></i>{{ user.phone or 'No phone' }}</li>
+                    <li class="mb-2"><i class="bi bi-calendar me-2 text-muted"></i>Joined: {{ user.created_at.strftime('%d %b %Y') }}</li>
+                    {% if user.gender %}
+                    <li class="mb-2"><i class="bi bi-person me-2 text-muted"></i>{{ user.gender.value|title }}</li>
+                    {% endif %}
+                    {% if user.last_login %}
+                    <li class="mb-2"><i class="bi bi-clock me-2 text-muted"></i>Last login: {{ user.last_login.strftime('%d %b %Y, %H:%M') }}</li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="card-footer bg-white">
+                <!-- Action Buttons -->
+                {% if user.account_status.value == 'pending' %}
+                <form action="{{ url_for('admin.approve_user', user_id=user.id) }}" method="POST" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success w-100" onclick="return confirm('Approve this user?')">
+                        <i class="bi bi-check-circle me-2"></i>Approve User
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if user.account_status.value == 'active' and user.role.value != 'admin' %}
+                <form action="{{ url_for('admin.suspend_user', user_id=user.id) }}" method="POST" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="reason" value="Suspended by admin">
+                    <button type="submit" class="btn btn-warning w-100" onclick="return confirm('Suspend this user?')">
+                        <i class="bi bi-pause-circle me-2"></i>Suspend User
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if user.account_status.value == 'suspended' %}
+                <form action="{{ url_for('admin.activate_user', user_id=user.id) }}" method="POST" class="mb-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success w-100" onclick="return confirm('Reactivate this user?')">
+                        <i class="bi bi-play-circle me-2"></i>Activate User
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if user.account_status.value != 'banned' and user.role.value != 'admin' %}
+                <form action="{{ url_for('admin.ban_user', user_id=user.id) }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="reason" value="Banned by admin">
+                    <button type="submit" class="btn btn-danger w-100" onclick="return confirm('Permanently ban this user? This action cannot be undone.')">
+                        <i class="bi bi-x-circle me-2"></i>Ban User
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Wallet Info -->
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h6 class="mb-0"><i class="bi bi-wallet2 me-2"></i>Wallet</h6>
+            </div>
+            <div class="card-body text-center">
+                <h3 class="text-success mb-0">₹{{ "%.2f"|format(user.wallet_balance or 0) }}</h3>
+                <small class="text-muted">Current Balance</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Details Section -->
+    <div class="col-md-8">
+        <!-- Shop Info (if shop owner) -->
+        {% if shop %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-shop me-2"></i>Shop Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Shop Name:</strong> {{ shop.name }}</p>
+                        <p><strong>Phone:</strong> {{ shop.phone or 'N/A' }}</p>
+                        <p><strong>City:</strong> {{ shop.city or 'N/A' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Status:</strong> 
+                            {% if shop.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Verified:</strong>
+                            {% if shop.is_verified %}
+                            <span class="badge bg-success">Yes</span>
+                            {% else %}
+                            <span class="badge bg-warning">No</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Rating:</strong> <i class="bi bi-star-fill text-warning"></i> {{ "%.1f"|format(shop.average_rating or 0) }}</p>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.shop_detail', shop_id=shop.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-eye me-1"></i>View Shop
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Delivery Partner Info -->
+        {% if delivery_partner %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-bicycle me-2"></i>Delivery Partner Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Vehicle:</strong> {{ delivery_partner.vehicle_type.value|title if delivery_partner.vehicle_type else 'N/A' }}</p>
+                        <p><strong>Vehicle Number:</strong> {{ delivery_partner.vehicle_number or 'N/A' }}</p>
+                        <p><strong>Total Deliveries:</strong> {{ delivery_partner.total_deliveries or 0 }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Available:</strong>
+                            {% if delivery_partner.is_available %}
+                            <span class="badge bg-success">Yes</span>
+                            {% else %}
+                            <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Verified:</strong>
+                            {% if delivery_partner.is_verified %}
+                            <span class="badge bg-success">Yes</span>
+                            {% else %}
+                            <span class="badge bg-warning">No</span>
+                            {% endif %}
+                        </p>
+                        <p><strong>Rating:</strong> <i class="bi bi-star-fill text-warning"></i> {{ "%.1f"|format(delivery_partner.average_rating or 0) }}</p>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.delivery_partner_detail', partner_id=delivery_partner.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-eye me-1"></i>View Details
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Recent Orders (if customer) -->
+        {% if orders %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-box-seam me-2"></i>Recent Orders</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Order #</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td><a href="{{ url_for('admin.order_detail', order_id=order.id) }}">#{{ order.order_number }}</a></td>
+                                <td>₹{{ "%.2f"|format(order.total_amount or 0) }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if order.status.value == 'delivered' else 'danger' if order.status.value == 'cancelled' else 'primary' }}">
+                                        {{ order.status.value|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                                <td>{{ order.created_at.strftime('%d %b %Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Complaints -->
+        {% if complaints %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Related Complaints</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Complaint #</th>
+                                <th>Subject</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for complaint in complaints %}
+                            <tr>
+                                <td><a href="{{ url_for('admin.complaint_detail', complaint_id=complaint.id) }}">#{{ complaint.complaint_number }}</a></td>
+                                <td>{{ complaint.subject|truncate(30) }}</td>
+                                <td>
+                                    {% if complaint.complainant_id == user.id %}
+                                    <span class="badge bg-info">Complainant</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Accused</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if complaint.status.value == 'resolved' else 'warning' if complaint.status.value == 'under_review' else 'primary' }}">
+                                        {{ complaint.status.value|replace('_', ' ')|title }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Audit Logs -->
+        {% if audit_logs %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Activity</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Action</th>
+                                <th>Details</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in audit_logs %}
+                            <tr>
+                                <td><code>{{ log.action }}</code></td>
+                                <td>{{ log.entity_type or '' }} {{ log.entity_id or '' }}</td>
+                                <td>{{ log.created_at.strftime('%d %b %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

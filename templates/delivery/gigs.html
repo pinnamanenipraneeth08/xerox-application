@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Available Gigs - Delivery Partner - PrintXero{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('delivery.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active">Available Gigs</li>
+            </ol>
+        </nav>
+        <h2 class="mb-1"><i class="bi bi-bag-check me-2"></i>Available Delivery Gigs</h2>
+        <p class="text-muted">Search and accept nearby deliveries to start earning</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        {% if partner %}
+        <span class="badge bg-{{ 'success' if partner.is_online else 'secondary' }} fs-6 me-2">
+            <i class="bi bi-{{ 'wifi' if partner.is_online else 'wifi-off' }} me-1"></i>
+            {{ 'Online' if partner.is_online else 'Offline' }}
+        </span>
+        <span class="badge bg-{{ 'primary' if partner.is_available else 'warning text-dark' }} fs-6">
+            <i class="bi bi-{{ 'check-circle' if partner.is_available else 'pause-circle' }} me-1"></i>
+            {{ 'Available' if partner.is_available else 'Busy' }}
+        </span>
+        {% endif %}
+    </div>
+</div>
+
+{% if not partner or not partner.is_verified %}
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    <strong>Profile not verified!</strong> Your profile is awaiting admin verification. You cannot accept gigs until verified.
+</div>
+{% elif not partner.is_online %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    You are currently <strong>offline</strong>. 
+    <a href="{{ url_for('delivery.dashboard') }}" class="alert-link">Go online</a> to see available gigs.
+</div>
+{% elif not partner.is_available %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    You are marked as <strong>not available</strong>. 
+    <a href="{{ url_for('delivery.dashboard') }}" class="alert-link">Set yourself as available</a> to see gigs.
+</div>
+{% endif %}
+
+<!-- Search/Filter Section -->
+{% if partner and partner.is_verified and partner.is_online and partner.is_available %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0"><i class="bi bi-search me-2"></i>Search Nearby Orders</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">City</label>
+                <input type="text" class="form-control" name="city" placeholder="Enter city name" 
+                       value="{{ request.args.get('city', current_user.city or '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Pincode</label>
+                <input type="text" class="form-control" name="pincode" placeholder="Enter pincode" 
+                       value="{{ request.args.get('pincode', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Delivery Type</label>
+                <select class="form-select" name="delivery_type">
+                    <option value="">All Types</option>
+                    <option value="standard" {{ 'selected' if request.args.get('delivery_type') == 'standard' }}>Standard</option>
+                    <option value="express" {{ 'selected' if request.args.get('delivery_type') == 'express' }}>Express (1.5x)</option>
+                    <option value="rush" {{ 'selected' if request.args.get('delivery_type') == 'rush' }}>Rush (2x)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-geo-alt me-1"></i>Find Gigs
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if available_gigs %}
+<div class="row g-4">
+    {% for order in available_gigs %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold">{{ order.order_number }}</span>
+                <span class="badge bg-{{ 'danger' if order.delivery_type.value == 'rush' else 'warning text-dark' if order.delivery_type.value == 'express' else 'primary' }}">
+                    {{ order.delivery_type.value|title }}
+                </span>
+            </div>
+            <div class="card-body">
+                <!-- Pickup Location -->
+                <div class="mb-3">
+                    <small class="text-muted d-block">Pickup From</small>
+                    <strong>
+                        <i class="bi bi-shop me-1"></i>
+                        {{ order.shop.shop_name if order.shop else 'Print Shop' }}
+                    </strong>
+                    <p class="small text-muted mb-0">
+                        {{ order.shop.address if order.shop else '' }}, {{ order.shop.city if order.shop else '' }}
+                    </p>
+                </div>
+                
+                <!-- Delivery Location -->
+                <div class="mb-3">
+                    <small class="text-muted d-block">Deliver To</small>
+                    <strong>
+                        <i class="bi bi-geo-alt me-1"></i>
+                        {{ order.customer.name }}
+                    </strong>
+                    <p class="small text-muted mb-0">
+                        {{ order.delivery_address }}, {{ order.delivery_city }}
+                    </p>
+                </div>
+                
+                <!-- Order Details -->
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Files</span>
+                    <span>{{ order.files|list|length }} file(s)</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Order Total</span>
+                    <span>₹{{ "%.2f"|format(order.total_amount) }}</span>
+                </div>
+                
+                <hr>
+                
+                <!-- Earnings -->
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">Your Earnings</small>
+                        <h5 class="text-success mb-0">₹{{ "%.2f"|format(order.delivery_cost * 0.8 if order.delivery_cost else 25) }}</h5>
+                    </div>
+                    <form action="{{ url_for('delivery.accept_gig', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg me-1"></i>Accept
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-footer bg-white small text-muted">
+                <i class="bi bi-clock me-1"></i>Ready {{ order.updated_at.strftime('%I:%M %p') if order.updated_at else 'just now' }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+        <h4 class="mt-3">No Available Gigs</h4>
+        <p class="text-muted">
+            {% if partner and partner.is_online and partner.is_available %}
+            There are no delivery gigs available right now. Check back soon!
+            {% else %}
+            Make sure you're online and available to see delivery gigs.
+            {% endif %}
+        </p>
+        <a href="{{ url_for('delivery.dashboard') }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Auto-refresh notice -->
+{% if partner and partner.is_online and partner.is_available %}
+<div class="text-center mt-4">
+    <small class="text-muted">
+        <i class="bi bi-arrow-repeat me-1"></i>
+        This page auto-refreshes every 30 seconds
+    </small>
+</div>
+
+<script>
+// Auto-refresh page every 30 seconds
+setTimeout(function() {
+    location.reload();
+}, 30000);
+</script>
+{% endif %}
+{% endblock %}
