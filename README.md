@@ -612,8 +612,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **Email**: support@printxero.com
-- **Documentation**: [docs.printxero.com](https://docs.printxero.com)
+- **Email**: pinnamanenipraneeth08@gmail.com
 - **Issues**: [GitHub Issues](https://github.com/yourusername/printxero/issues)
 
 ---
